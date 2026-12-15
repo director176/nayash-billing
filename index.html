@@ -300,10 +300,15 @@ select.f{appearance:none;cursor:pointer}
 .del.armed{width:92px;background:var(--red);border-color:var(--red);color:#fff}.del.armed svg{display:none}.del.armed span{display:block}
 .pill{align-self:start;font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;justify-self:end}
 .pill.paid{color:#1f8f4e}.pill.sent{color:#c27a12}.pill.draft{color:var(--sub)}
+.shr{position:fixed;left:0;right:0;bottom:0;z-index:96;display:flex;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom));animation:psup .25s ease}
+.shr-in{width:min(520px,100%);display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--char);color:#fff;padding:10px 10px 10px 6px;box-shadow:0 18px 40px -10px #000a,inset 0 -3px 0 #1f8f4e}
+.shr-in img{height:58px;margin:-14px 0 -10px}.shr-in em{display:block;font-style:normal;font-size:11px;color:#cbbfb3;line-height:1.35;margin-top:2px}.shr-in span{display:block;font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#6fd79c}.shr-in b{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shr-go{border:0;background:#1f8f4e;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px 20px}.shr-x{border:1px solid #ffffff33;background:transparent;color:#fff;width:40px;height:44px;font-size:20px}
 /* ===== CA pack ===== */
-.ca-tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--char);color:#fff;padding:16px 16px 16px 20px;box-shadow:inset 0 -4px 0 #e3b97a;overflow:hidden}
-.ca-tk::after{content:"";position:absolute;right:96px;top:-10px;bottom:-10px;border-left:2px dashed #ffffff22}
-.ca-l span{font-size:9.5px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:#e3b97a}.ca-l b{display:block;font-size:26px;font-weight:300;letter-spacing:-.5px;margin:2px 0}.ca-l em{font-style:normal;font-size:12px;color:#cbbfb3}.ca-tk img{height:82px;margin:-12px 0 -20px}
+.ca-tk{position:relative;display:flex;gap:12px;align-items:center;min-height:104px;flex:0 0 auto;overflow:visible!important;background:var(--char);color:#fff;padding:16px 16px 16px 20px;box-shadow:inset 0 -4px 0 #e3b97a;overflow:hidden}
+.ca-tk::after{content:"";position:absolute;right:96px;top:0;bottom:0;border-left:2px dashed #ffffff22}
+.ca-l{flex:1 1 auto;min-width:0}.ca-tk img{flex:0 0 auto}.ca-m button{min-height:52px}
+.ca-l span{font-size:9.5px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:#e3b97a}.ca-l b{display:block;font-size:26px;font-weight:300;letter-spacing:-.5px;margin:2px 0}.ca-l em{font-style:normal;font-size:12px;color:#cbbfb3}.ca-tk img{height:82px;margin:0}
 .ca-m{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.ca-m button{border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:9px 2px;display:grid;gap:2px;justify-items:center}.ca-m i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--sub)}
 .ca-m button.done i{color:#1f8f4e}.ca-m button[aria-pressed="true"]{background:var(--char);border-color:var(--char);color:#fff;box-shadow:inset 0 -3px var(--red)}.ca-m button[aria-pressed="true"] i{color:#e3b97a}
 .ca-in{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}.ca-in div{background:var(--chip);padding:10px;display:grid}.ca-in b{font-size:20px;font-weight:300}.ca-in span{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--sub)}
@@ -3968,9 +3973,21 @@ function poPaper(po) {
 async function poPdf(po) {
   return { name: `Purchase Order ${po.no} ${po.vendor.name}`.replace(/[\/\\:*?"<>|]+/g, "-") + ".pdf", blob: await a4Pdf(poPaper(po)) };
 }
+function shareTap(file, text) { // iPhone: sharing must start from a fresh tap, so the ready file gets its own button
+  return new Promise((res) => {
+    document.querySelector(".shr")?.remove();
+    const el = document.createElement("div"); el.className = "shr"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "PDF ready");
+    el.innerHTML = `<div class="shr-in"><img src="${nayoPic("present")}" alt=""><div><span>Ready to send</span><b>${esc(file.name)}</b>${text ? `<em>Message copied too. In WhatsApp, long-press and Paste it as the caption.</em>` : ""}</div><button type="button" class="shr-go">Share</button><button type="button" class="shr-x" aria-label="Close">×</button></div>`;
+    document.body.appendChild(el);
+    const done = (r) => { el.remove(); res(r); };
+    el.querySelector(".shr-go").onclick = () => { if (text) navigator.clipboard?.writeText(text).catch(() => {}); navigator.share({ files: [file], text }).then(() => done("shared"), (e) => done(e?.name === "AbortError" ? "cancelled" : "failed")); };
+    el.querySelector(".shr-x").onclick = () => done("cancelled");
+    el.querySelector(".shr-go").focus();
+  });
+}
 async function shareFile(f, text, type) { // phones: straight into WhatsApp / mail with the file attached; otherwise download it
   const file = new File([f.blob], f.name, { type });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return "shared"; } catch (e) { if (e?.name === "AbortError") return "cancelled"; } }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { if (text) navigator.clipboard?.writeText(text).catch(() => {}); await navigator.share({ files: [file], text }); return "shared"; } catch (e) { if (e?.name === "AbortError") return "cancelled"; if (e?.name === "NotAllowedError") { const r = await shareTap(file, text); if (r !== "failed") return r; } } }
   return (await giveFile(f.name, f.blob)) ? "saved" : "";
 }
 function openPOs(show = "open") {
@@ -5398,8 +5415,10 @@ $("#bWa").onclick = async () => {
     if (OFFLINE && navigator.canShare) { // phones: share the PDF itself, with the message, straight into WhatsApp
       const p = await makePdf(), file = new File([p.blob], p.name, { type: "application/pdf" });
       if (navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: waText() }); if (doc.status === "draft" && doc.type !== "receipt") { doc.status = "sent"; dirty = true; await saveDoc(); } say("Shared."); }
-        catch (e) { if (e?.name !== "AbortError") say("Couldn't open sharing. Use Download PDF instead."); }
+        let r; try { navigator.clipboard?.writeText(waText()).catch(() => {}); await navigator.share({ files: [file], text: waText() }); r = "shared"; }
+        catch (e) { r = e?.name === "AbortError" ? "cancelled" : e?.name === "NotAllowedError" ? await shareTap(file, waText()) : "failed"; }
+        if (r === "shared") { if (doc.status === "draft" && doc.type !== "receipt") { doc.status = "sent"; dirty = true; await saveDoc(); } say("Shared. The message is copied too: if WhatsApp dropped it, paste it as the caption."); }
+        else if (r === "failed") say("Couldn't open sharing. Use Download PDF instead.");
         return;
       }
     }
