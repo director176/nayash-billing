@@ -87,6 +87,8 @@ button{cursor:pointer}
 .hint{font-size:12.5px;color:var(--sub);margin:0 0 10px;display:flex;gap:8px;align-items:center}
 .hint i{width:8px;height:8px;background:var(--red);transform:rotate(45deg);display:inline-block;flex:none}
 /* the sheet */
+.wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0;overflow:hidden}.wm img{width:66%;max-width:560px;opacity:.055;transform:rotate(-18deg);user-select:none}
+.po-paper{position:relative}
 .paper{background:#fff;color:#231f20;position:relative;box-shadow:0 30px 60px -25px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.08);padding:46px 46px 30px;overflow:hidden;font-size:13px;line-height:1.5}
 @media(max-width:640px){.paper{padding:30px 18px 22px}}
 .paper .band{position:absolute;left:0;right:0;top:0;height:8px;background:#231f20}
@@ -3436,6 +3438,16 @@ const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = Ob
 const WRAP = /^(no|project|ref|client\.name|client\.gstin|client\.phone)$/;
 const F = (k, v, ph, extra = "") => WRAP.test(k) ? `<textarea class="f one" data-k="${k}" rows="1" placeholder="${esc(ph)}" ${extra.replace(/list="[^"]*"/, "")}>${esc(v)}</textarea>` : `<input class="f" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}>`;
 const TA = (k, v, ph, rows = 2) => `<textarea class="f" data-k="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+const WM_SRC = () => window.IMG?.logo || "img/" + "logo.png";
+const wmHtml = () => `<div class="wm" aria-hidden="true"><img src="${WM_SRC()}" alt=""></div>`;
+let wmPage = null; // one faint, tilted logo drawn on a transparent A4 sheet, laid over every PDF page
+function wmSheet() {
+  if (wmPage) return wmPage;
+  return (wmPage = new Promise((res) => { const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { try { const c = document.createElement("canvas"); c.width = 1190; c.height = 1684; const g = c.getContext("2d"), w = c.width * 0.66, h = w * im.height / im.width;
+      g.globalAlpha = 0.055; g.translate(c.width / 2, c.height / 2); g.rotate(-18 * Math.PI / 180); g.drawImage(im, -w / 2, -h / 2, w, h); res(c.toDataURL("image/png")); } catch { res(null); } };
+    im.onerror = () => res(null); im.src = WM_SRC(); }));
+}
 function sheet(d, edit) {
   const T = TYPES[d.type], c = calc(d), t = (k, v, ph, extra) => edit ? F(k, v, ph, extra) : esc(v);
   const ta = (k, v, ph, rows) => edit ? TA(k, v, ph, rows) : `<p>${esc(v)}</p>`;
@@ -3453,7 +3465,7 @@ function sheet(d, edit) {
       ${edit ? `<td class="rm"><button class="x" type="button" data-rm="${i}" aria-label="Remove line">×</button></td>` : ""}
     </tr>`; }).join("");
   const upi = co.upi && c.total > 0 && d.status !== "paid" && d.type !== "receipt" ? qrSvg(`upi://pay?pa=${encodeURIComponent(co.upi)}&pn=${encodeURIComponent(co.accName || "Nayash Group")}&am=${c.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(no || T.title)}`) : "";
-  return `<div class="band"></div>
+  return `${wmHtml()}<div class="band"></div>
   <div class="ph">
     <img class="logo" src="${IMG.logo}" alt="Nayash Group" crossorigin="anonymous">
     <div class="ttl"><div class="t">${esc(T.title)}</div><div class="k">${esc(T.copy).toUpperCase()}</div>
@@ -3945,7 +3957,7 @@ function poCheck(v, po) { // what in this bill goes past the PO
 }
 function poPaper(po) {
   const T = poTotal(po), k = contracts[po.contractId];
-  return `<div class="po-paper"><header><img src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><div><h1>Purchase Order</h1><b>${esc(po.no)}</b><span>${fmtD(po.date)}</span></div></header>
+  return `<div class="po-paper">${wmHtml()}<header><img src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><div><h1>Purchase Order</h1><b>${esc(po.no)}</b><span>${fmtD(po.date)}</span></div></header>
     <div class="po-2"><div><i>From</i><b>${esc(co.name)}</b><span>${esc(co.addr)}</span>${co.gstin ? `<span>GSTIN ${esc(co.gstin)}</span>` : ""}<span>${esc(co.phone)}${co.email ? " · " + esc(co.email) : ""}</span></div>
       <div><i>To</i><b>${esc(po.vendor.name)}</b>${po.vendor.gstin ? `<span>GSTIN ${esc(po.vendor.gstin)}</span>` : ""}${po.vendor.phone ? `<span>${esc(po.vendor.phone)}</span>` : ""}</div>
       <div><i>Deliver to</i><b>${esc(k?.title || "Nayash Group office")}</b>${po.site ? `<span>${esc(po.site)}</span>` : ""}${po.need ? `<span>By ${fmtD(po.need)}</span>` : ""}</div></div>
@@ -5343,6 +5355,7 @@ async function a4Pdf(html) {
     await Promise.all([...d.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
     try { await Promise.all(["300", "400", "500", "600", "700", "800"].flatMap((w) => [d.fonts.load(`${w} 12px Montserrat`), d.fonts.load(`italic ${w} 12px Montserrat`)]).map((p) => p.catch(() => {}))); await d.fonts.ready; } catch {}
     await new Promise((r) => fr.contentWindow.requestAnimationFrame(() => fr.contentWindow.requestAnimationFrame(r)));
+    d.querySelectorAll(".wm").forEach((x) => x.remove());
     const root = d.body.firstElementChild, PH = 794 * 841.89 / 595.28, TOP = 40, BOT = 28;
     const top = (el) => el.getBoundingClientRect().top - root.getBoundingClientRect().top;
     const fit = root.scrollHeight <= PH * 1.24; // a touch too long: shrink onto one page rather than spill a sliver
@@ -5358,8 +5371,9 @@ async function a4Pdf(html) {
     }
     const cv = await html2canvas(root, { scale: 2, backgroundColor: "#ffffff", useCORS: true, windowWidth: 1100 });
     const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "pt", format: "a4" }), W = 595.28, H = 841.89, h = cv.height * W / cv.width;
-    if (fit && h > H) { const k = H / h; pdf.addImage(cv, "JPEG", (W - W * k) / 2, 0, W * k, H, undefined, "FAST"); }
-    else { const n = Math.max(1, Math.ceil(h / H - 0.01)); for (let pg = 0; pg < n; pg++) { if (pg) pdf.addPage(); pdf.addImage(cv, "JPEG", 0, -pg * H, W, h, undefined, "FAST"); } }
+    const wm = await wmSheet(), stamp = () => wm && pdf.addImage(wm, "PNG", 0, 0, W, H, "nis-wm", "FAST");
+    if (fit && h > H) { const k = H / h; pdf.addImage(cv, "JPEG", (W - W * k) / 2, 0, W * k, H, undefined, "FAST"); stamp(); }
+    else { const n = Math.max(1, Math.ceil(h / H - 0.01)); for (let pg = 0; pg < n; pg++) { if (pg) pdf.addPage(); pdf.addImage(cv, "JPEG", 0, -pg * H, W, h, undefined, "FAST"); stamp(); } }
     return pdf.output("blob");
   } finally { fr.remove(); }
 }
