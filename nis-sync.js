@@ -128,17 +128,42 @@
     const wrapDoc = (r) => ({ ...r, set: ro, update: ro, delete: ro });
     RO.doc = (p) => wrapDoc(docRef(p));
     RO.collection = (c) => { const r = collRef(c); return { ...r, doc: (id) => wrapDoc(r.doc(id)), add: ro }; };
-    async function load() {
-      if (!sb || navigator.onLine === false) { status("offline"); return; }
-      try {
-        const { data, error } = await sb.rpc("nis_client_book", { t: TOKEN }); if (error) throw error;
+    const PK = "nis-pin-" + TOKEN.slice(0, 12);
+    const pinGet = () => rd(PK, "") || "";
+    const pinGate = (msg, locked) => { // the passbook stays shut until the client's PIN is entered; this phone then remembers it
+      let g = document.getElementById("nisPin");
+      if (!g) { g = document.createElement("div"); g.id = "nisPin"; document.body.appendChild(g); }
+      g.innerHTML = `<form class="np-card" autocomplete="off"><div class="np-band"><img class="np-logo" src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><img class="np-nayo" src="${window.IMG?.present || window.IMG?.wave || ""}" alt=""><div class="np-lock" aria-hidden="true"></div></div><div class="np-k">Billing passbook</div><h1>Enter your PIN</h1><p>For your privacy, this passbook opens with the 4-digit PIN Nayash Group sent you. This phone will remember it.</p>
+        <input id="npPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="PIN" ${locked ? "disabled" : ""}><div class="np-m" role="status">${msg || ""}</div><button type="submit" ${locked ? "disabled" : ""}>Open passbook</button></form>`;
+      const f = g.querySelector("form"), inp = g.querySelector("#npPin"), m = g.querySelector(".np-m");
+      if (!locked) setTimeout(() => inp.focus(), 50);
+      f.onsubmit = async (e) => { e.preventDefault(); const p = inp.value.replace(/\D/g, ""); if (p.length < 4) { m.textContent = "Enter the 4-digit PIN."; return; }
+        f.querySelector("button").disabled = true; m.textContent = "Checking…";
+        try { const rows = await fetchBook(p); if (rows && rows.length) { wr(PK, p); g.remove(); apply(rows); return; }
+          const st = await gateNow(); if (st === "locked") return pinGate("Too many wrong tries. Please wait 15 minutes, or ask Nayash Group for help.", true);
+          pinGate("That PIN didn't match. Please check the message from Nayash Group."); } catch { m.textContent = "No connection. Try again."; f.querySelector("button").disabled = false; } };
+    };
+    const gateNow = async () => { const { data, error } = await sb.rpc("nis_client_gate", { t: TOKEN }); if (error) throw error; return data; };
+    const fetchBook = async (p) => { const { data, error } = await sb.rpc("nis_client_book", p ? { t: TOKEN, p } : { t: TOKEN }); if (error) throw error; return data || []; };
+    function apply(data) {
         const n = {}; (data || []).forEach((r) => (n[r.path] = r.data));
         cache = n; loaded = true; wr(CK, n); emitAll(); status("live");
         window.NIS_CLIENT.ok = !!Object.keys(n).length; window.NIS_CLIENT.cid = (Object.keys(n).find((k) => k.includes("/lists/contracts/")) || "").split("/").pop(); window.NIS_CLIENT.onload?.();
         sb.rpc("nis_client_seen", { t: TOKEN }).then(() => {}, () => {});
+    }
+    async function load() {
+      if (!sb || navigator.onLine === false) { status("offline"); return; }
+      try {
+        const st = await gateNow();
+        if (st === "locked") { wr(CK, {}); cache = {}; emitAll(); return pinGate("Too many wrong tries. Please wait 15 minutes, or ask Nayash Group for help.", true); }
+        if (st === "pin") { const p = pinGet(); if (!p) { wr(CK, {}); cache = {}; emitAll(); return pinGate(); }
+          const rows = await fetchBook(p); if (!rows.length) { wr(PK, ""); wr(CK, {}); cache = {}; emitAll(); return pinGate("The PIN for this passbook has changed. Please enter the new one."); }
+          document.getElementById("nisPin")?.remove(); return apply(rows); }
+        document.getElementById("nisPin")?.remove();
+        apply(await fetchBook());
       } catch (e) { console.warn(e); status("offline"); }
     }
-    window.NIS_CLIENT = { token: TOKEN, ok: null, tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a }); if (error) throw error; return data; } };
+    window.NIS_CLIENT = { token: TOKEN, ok: null, tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a, ...(pinGet() ? { pin: pinGet() } : {}) }); if (error) throw error; return data; } };
     window.NIS_SYNC = true;
     window.claude = { use: async (n) => (n === "db" ? RO : n === "user" ? { id: async () => "nayash" } : null) };
     addEventListener("online", load);
@@ -203,7 +228,8 @@
   window.NIS_SIGN_OUT = async () => { try { await sb.auth.signOut(); } catch {} [K.cache, K.pend, K.who, "ng.book", "ng.clients", "ng.contracts", "ng.co", "ng.draft"].forEach((k) => { try { localStorage.removeItem(k); } catch {} }); location.reload(); };
   window.NIS_PENDING = () => Object.keys(pending).length;
   window.NIS_LINKS = {
-    get: async (cid) => { const { data, error } = await sb.from("nis_client_links").select("token,active,created_at,last_opened_at").eq("contract_id", cid).eq("active", true).order("created_at", { ascending: false }).limit(1); if (error) throw error; return data[0] || null; },
+    pin: async (token, pin) => { const { error } = await sb.from("nis_client_links").update({ pin: pin || null, fails: 0, locked_until: null }).eq("token", token); if (error) throw error; },
+    get: async (cid) => { const { data, error } = await sb.from("nis_client_links").select("token,active,created_at,last_opened_at,pin,locked_until").eq("contract_id", cid).eq("active", true).order("created_at", { ascending: false }).limit(1); if (error) throw error; return data[0] || null; },
     make: async (cid) => { const a = new Uint8Array(18); crypto.getRandomValues(a); const token = btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_"); const { error } = await sb.from("nis_client_links").insert({ token, contract_id: cid }); if (error) throw error; return { token, active: true }; },
     off: async (token) => { const { error } = await sb.from("nis_client_links").update({ active: false }).eq("token", token); if (error) throw error; },
     url: (token) => location.origin + location.pathname + "?c=" + token,

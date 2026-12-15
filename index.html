@@ -38,6 +38,16 @@ button{cursor:pointer}
 .ng-form{padding:18px 24px 24px;display:grid;gap:12px}
 .ng-kick{font-size:11px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:var(--red)}
 .ng-form h1{margin:0;font-weight:300;font-size:26px;line-height:1.15;letter-spacing:-.6px}
+#nisPin{position:fixed;inset:0;z-index:100;background:var(--char);display:grid;place-items:center;padding:20px;overflow:auto;background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.025) 22px 23px)}
+.np-card{width:min(400px,100%);background:#fff;color:#231f20;box-shadow:0 30px 80px rgba(0,0,0,.45);display:grid;gap:10px;padding:0 24px 24px;text-align:center}
+.np-band{position:relative;height:132px;margin:0 -24px 4px;background:var(--red);clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.np-logo{position:absolute;left:18px;top:18px;height:28px;background:#fff;padding:5px 8px}.np-nayo{position:absolute;right:14px;bottom:6px;height:118px}
+.np-lock{position:absolute;left:50%;top:58px;width:34px;height:26px;transform:translateX(-50%);border:3px solid #fff;border-radius:4px}.np-lock::before{content:"";position:absolute;left:5px;top:-17px;width:18px;height:16px;border:3px solid #fff;border-bottom:0;border-radius:12px 12px 0 0}
+.np-k{font-size:11px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:var(--red)}
+.np-card h1{margin:0;font-weight:300;font-size:26px;letter-spacing:-.5px}.np-card p{margin:0;font-size:13px;color:#5d544e;line-height:1.5}
+#npPin{font:inherit;font-size:30px;letter-spacing:14px;text-align:center;padding:12px 8px 12px 22px;border:2px solid #231f20;width:min(220px,100%);justify-self:center;outline:none}#npPin:focus{border-color:var(--red)}
+.np-m{min-height:1.2em;font-size:13px;color:var(--red)}
+.np-card button{border:0;background:#231f20;color:#fff;font:inherit;font-weight:700;padding:14px;font-size:15px}.np-card button:disabled{opacity:.5}
 .ng-sub{margin:0;font-size:13px;color:#6b625b}
 .ng-form label{display:grid;gap:4px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#6b625b}
 .ng-form input{border:0;border-bottom:2px solid #d9d0c7;padding:9px 2px;font-size:16px;background:transparent;color:#231f20;border-radius:0}
@@ -5330,6 +5340,7 @@ function openCA(pick) {
 }
 $("#bCa").onclick = () => openCA();
 // --- team side: make, share or switch off a client's link ---
+const pinMsg = (first, k, pin) => `Dear ${first || "Sir/Madam"},\n\nFor your privacy, your Nayash billing passbook for ${k.title} is protected. Your PIN is: ${pin}\n\nPlease keep it to yourself. You'll be asked for it once on each phone.\n\nRegards,\nAccounts, Nayash Group`;
 async function clientLink(k) {
   openDrawer("Client link", `<div class="cl-pass"><img src="${pic("point")}" alt=""><div><div class="k">Billing passbook</div><b>${esc(k.title)}</b><span>${esc(k.client.name || "Client")}</span></div></div>
     <div class="sub">${esc(k.client.name || "Your client")} can open this link on any phone, with no login, to see the stages, what's paid and what's due, and download their invoices. They only see documents marked <b>Sent</b> or <b>Paid</b>; drafts stay hidden. They can't change anything.</div>
@@ -5343,8 +5354,14 @@ async function clientLink(k) {
     const msg = `Dear ${first || "Sir/Madam"},\n\nHere is your billing passbook for ${k.title}. It shows every stage, what's paid and what's due, and you can download all your invoices from it any time:\n${url}\n\nRegards,\nNayash Group`;
     body.innerHTML = `<div class="cl-url"><input class="inp" readonly value="${esc(url)}" aria-label="Client link"><button class="btn" type="button" id="clCopy">Copy</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn wa" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Preview</a><button class="btn" type="button" id="clOff">Switch off</button></div>
+      <div class="cl-pin">${l.pin ? `<div class="cp-h"><span class="cp-lock" aria-hidden="true"></span><div><b>Locked with PIN <i>${esc(l.pin)}</i></b><em>${l.locked_until && new Date(l.locked_until) > new Date() ? "Locked for a few minutes after 5 wrong tries." : "Only someone with this PIN can open it."}</em></div></div>
+          <div class="cp-a"><a class="btn wa" href="https://wa.me/${to}?text=${encodeURIComponent(pinMsg(first, k, l.pin))}" target="_blank" rel="noopener">Send PIN privately</a><button class="btn" type="button" id="clPinNew">New PIN</button><button class="btn" type="button" id="clPinOff">Remove PIN</button></div>`
+        : `<div class="cp-h"><span class="cp-lock open" aria-hidden="true"></span><div><b>Anyone with this link can open it</b><em>Posted in a group with staff? Lock it with a PIN that only the client gets.</em></div></div><div class="cp-a"><button class="btn red" type="button" id="clPinNew">Lock with a PIN</button></div>`}</div>
       <div class="sub" style="margin-top:10px">${l.last_opened_at ? "Last opened " + new Date(l.last_opened_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + "." : "Not opened yet."}</div>`;
     $("#clCopy").onclick = async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch { body.querySelector("input").select(); } };
+    const setPin = async (p) => { try { await NIS_LINKS.pin(l.token, p); show({ ...l, pin: p || null, locked_until: null }); say(p ? `PIN ${p} set. Send it to ${first || "the client"} privately, not in the group.` : "PIN removed. The link opens without one."); } catch { say("Couldn't change the PIN. Check your connection."); } };
+    $("#clPinNew").onclick = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); setPin(String(1000 + (a[0] % 9000))); };
+    if ($("#clPinOff")) $("#clPinOff").onclick = () => setPin("");
     $("#clOff").onclick = async () => { try { await NIS_LINKS.off(l.token); say("Link switched off. The old link no longer opens anything."); show(null); } catch { say("Couldn't switch it off. Check your connection."); } };
   };
   try { show(await NIS_LINKS.get(k.id)); } catch { body.textContent = "You're offline. Connect to make or share a client link."; }
@@ -5712,6 +5729,11 @@ body.client{background:var(--bg)}
 .rp-cash{margin:8px 0;padding:10px 12px;border:1.5px solid #1f8f4e;background:color-mix(in srgb,#1f8f4e 7%,transparent);display:grid;gap:6px;font-size:12.5px}
 .rp-cash.near{border-color:#e0a42b;background:color-mix(in srgb,#e0a42b 10%,transparent)}.rp-cash.stop{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}.rp-cash.stop b{color:var(--red)}
 .rc-bar{height:8px;background:#e6ded6;position:relative}.rc-bar i{position:absolute;left:0;top:0;bottom:0;background:#1f8f4e}.rp-cash.near .rc-bar i{background:#e0a42b}.rp-cash.stop .rc-bar i{background:var(--red)}
+.cl-pin{margin-top:12px;border:1px solid var(--line);background:var(--chip);padding:12px;display:grid;gap:10px}
+.cp-h{display:flex;gap:12px;align-items:center}.cp-h b{display:block;font-size:14px}.cp-h b i{font-style:normal;font-family:ui-monospace,Menlo,monospace;letter-spacing:3px;background:var(--char);color:#fff;padding:2px 8px;margin-left:4px}.cp-h em{display:block;font-style:normal;font-size:12px;color:var(--sub)}
+.cp-lock{position:relative;flex:0 0 30px;height:24px;margin-top:10px;border:2.5px solid #1f8f4e;border-radius:4px}.cp-lock::before{content:"";position:absolute;left:5px;top:-14px;width:14px;height:13px;border:2.5px solid #1f8f4e;border-bottom:0;border-radius:10px 10px 0 0}
+.cp-lock.open{border-color:#b5800f}.cp-lock.open::before{border-color:#b5800f;left:12px;top:-12px}
+.cp-a{display:flex;gap:6px;flex-wrap:wrap}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
