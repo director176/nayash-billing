@@ -3987,7 +3987,7 @@ function shareTap(file, text) { // iPhone: sharing must start from a fresh tap, 
   return new Promise((res) => {
     document.querySelector(".shr")?.remove();
     const el = document.createElement("div"); el.className = "shr"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "PDF ready");
-    el.innerHTML = `<div class="shr-in"><img src="${nayoPic("present")}" alt=""><div><span>Ready to send</span><b>${esc(file.name)}</b>${text ? `<em>Message copied too. In WhatsApp, long-press and Paste it as the caption.</em>` : ""}</div><button type="button" class="shr-go">Share</button><button type="button" class="shr-x" aria-label="Close">×</button></div>`;
+    el.innerHTML = `<div class="shr-in"><img src="${nayoPic("present")}" alt=""><div><span>Ready to send${lastPdf?.pin && lastPdf.name === file.name && !window.NIS_CLIENT ? ` · locked with PIN ${esc(lastPdf.pin)}` : ""}</span><b>${esc(file.name)}</b>${text ? `<em>Message copied too. In WhatsApp, long-press and Paste it as the caption.</em>` : ""}</div><button type="button" class="shr-go">Share</button><button type="button" class="shr-x" aria-label="Close">×</button></div>`;
     document.body.appendChild(el);
     const done = (r) => { el.remove(); res(r); };
     el.querySelector(".shr-go").onclick = () => { if (text) navigator.clipboard?.writeText(text).catch(() => {}); navigator.share({ files: [file], text }).then(() => done("shared"), (e) => done(e?.name === "AbortError" ? "cancelled" : "failed")); };
@@ -5354,12 +5354,12 @@ async function clientLink(k) {
     const msg = `Dear ${first || "Sir/Madam"},\n\nHere is your billing passbook for ${k.title}. It shows every stage, what's paid and what's due, and you can download all your invoices from it any time:\n${url}\n\nRegards,\nNayash Group`;
     body.innerHTML = `<div class="cl-url"><input class="inp" readonly value="${esc(url)}" aria-label="Client link"><button class="btn" type="button" id="clCopy">Copy</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn wa" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Preview</a><button class="btn" type="button" id="clOff">Switch off</button></div>
-      <div class="cl-pin">${l.pin ? `<div class="cp-h"><span class="cp-lock" aria-hidden="true"></span><div><b>Locked with PIN <i>${esc(l.pin)}</i></b><em>${l.locked_until && new Date(l.locked_until) > new Date() ? "Locked for a few minutes after 5 wrong tries." : "Only someone with this PIN can open it."}</em></div></div>
+      <div class="cl-pin">${l.pin ? `<div class="cp-h"><span class="cp-lock" aria-hidden="true"></span><div><b>Locked with PIN <i>${esc(l.pin)}</i></b><em>${l.locked_until && new Date(l.locked_until) > new Date() ? "Locked for a few minutes after 5 wrong tries." : "Only someone with this PIN can open it. Their invoice PDFs open with it too."}</em></div></div>
           <div class="cp-a"><a class="btn wa" href="https://wa.me/${to}?text=${encodeURIComponent(pinMsg(first, k, l.pin))}" target="_blank" rel="noopener">Send PIN privately</a><button class="btn" type="button" id="clPinNew">New PIN</button><button class="btn" type="button" id="clPinOff">Remove PIN</button></div>`
         : `<div class="cp-h"><span class="cp-lock open" aria-hidden="true"></span><div><b>Anyone with this link can open it</b><em>Posted in a group with staff? Lock it with a PIN that only the client gets.</em></div></div><div class="cp-a"><button class="btn red" type="button" id="clPinNew">Lock with a PIN</button></div>`}</div>
       <div class="sub" style="margin-top:10px">${l.last_opened_at ? "Last opened " + new Date(l.last_opened_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + "." : "Not opened yet."}</div>`;
     $("#clCopy").onclick = async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch { body.querySelector("input").select(); } };
-    const setPin = async (p) => { try { await NIS_LINKS.pin(l.token, p); show({ ...l, pin: p || null, locked_until: null }); say(p ? `PIN ${p} set. Send it to ${first || "the client"} privately, not in the group.` : "PIN removed. The link opens without one."); } catch { say("Couldn't change the PIN. Check your connection."); } };
+    const setPin = async (p) => { try { await NIS_LINKS.pin(l.token, p); if (p) PINS[k.id] = p; else delete PINS[k.id]; LS.set("ng.pins", PINS); show({ ...l, pin: p || null, locked_until: null }); say(p ? `PIN ${p} set. Send it to ${first || "the client"} privately, not in the group.` : "PIN removed. The link opens without one."); } catch { say("Couldn't change the PIN. Check your connection."); } };
     $("#clPinNew").onclick = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); setPin(String(1000 + (a[0] % 9000))); };
     if ($("#clPinOff")) $("#clPinOff").onclick = () => setPin("");
     $("#clOff").onclick = async () => { try { await NIS_LINKS.off(l.token); say("Link switched off. The old link no longer opens anything."); show(null); } catch { say("Couldn't switch it off. Check your connection."); } };
@@ -5378,7 +5378,11 @@ async function giveFile(name, blob) {
 let lastPdf = null; // { name, blob } of the PDF just made, for sharing
 // A4 PDFs are always laid out at desktop width (in a hidden 794px frame), whatever screen you're on,
 // and no block is cut across a page: anything that would straddle a break moves to the next page.
-async function a4Pdf(html) {
+// Client PDFs lock with the PIN of that client's passbook link, so a copy in a group chat opens only for the client.
+let PINS = LS.get("ng.pins", {});
+async function refreshPins() { if (!window.NIS_LINKS?.pins || window.NIS_CLIENT) return PINS; try { PINS = await NIS_LINKS.pins(); LS.set("ng.pins", PINS); } catch {} return PINS; }
+async function pinFor(cid) { if (!cid) return ""; if (window.NIS_CLIENT) return window.NIS_CLIENT.pinNow?.() || ""; await refreshPins(); return PINS[cid] || ""; }
+async function a4Pdf(html, pin) {
   const fr = document.createElement("iframe"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
   fr.style.cssText = "position:fixed;left:-12000px;top:0;width:1100px;height:1123px;border:0;visibility:hidden";
   document.body.appendChild(fr);
@@ -5404,7 +5408,7 @@ async function a4Pdf(html) {
       else hit.style.marginTop = (parseFloat(getComputedStyle(hit).marginTop) || 0) + push + "px";
     }
     const cv = await html2canvas(root, { scale: 2, backgroundColor: "#ffffff", useCORS: true, windowWidth: 1100 });
-    const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "pt", format: "a4" }), W = 595.28, H = 841.89, h = cv.height * W / cv.width;
+    const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "pt", format: "a4", ...(pin ? { encryption: { userPassword: String(pin), ownerPassword: "nayash-" + uid() + uid(), userPermissions: ["print"] } } : {}) }), W = 595.28, H = 841.89, h = cv.height * W / cv.width;
     const wm = await wmSheet(), stamp = () => wm && pdf.addImage(wm, "PNG", 0, 0, W, H, "nis-wm", "FAST");
     if (fit && h > H) { const k = H / h; pdf.addImage(cv, "JPEG", (W - W * k) / 2, 0, W * k, H, undefined, "FAST"); stamp(); }
     else { const n = Math.max(1, Math.ceil(h / H - 0.01)); for (let pg = 0; pg < n; pg++) { if (pg) pdf.addPage(); pdf.addImage(cv, "JPEG", 0, -pg * H, W, h, undefined, "FAST"); stamp(); } }
@@ -5413,11 +5417,12 @@ async function a4Pdf(html) {
 }
 async function makePdf() {
   if (!doc.no || dirty) await saveDoc();
-  const blob = await a4Pdf(`<article class="paper pdf" style="width:794px;box-sizing:border-box;padding:46px 46px 30px;margin:0;box-shadow:none">${sheet(doc, false)}</article>`);
+  const pin = await pinFor(doc.contractId);
+  const blob = await a4Pdf(`<article class="paper pdf" style="width:794px;box-sizing:border-box;padding:46px 46px 30px;margin:0;box-shadow:none">${sheet(doc, false)}</article>`, pin);
   const name = `${TYPES[doc.type].title} ${doc.no} ${doc.client.name || ""}`.trim().replace(/[\/\\:*?"<>|]+/g, "-") + ".pdf";
-  return (lastPdf = { name, blob });
+  return (lastPdf = { name, blob, pin });
 }
-async function savePdf() { const p = await makePdf(); return (await giveFile(p.name, p.blob)) ? p.name : null; }
+async function savePdf() { const p = await makePdf(); const ok = await giveFile(p.name, p.blob); if (ok && p.pin && !window.NIS_CLIENT) setTimeout(() => say(`PDF saved, locked with ${doc.client.name || "the client"}'s PIN ${p.pin}.`), 50); return ok ? p.name : null; }
 const pdfErr = (e) => { say(e?.code === "declined" ? "Download cancelled." : e?.code === "host_unavailable" ? "This app can't save files. Open the page in a browser to save the PDF." : "Couldn't make the PDF. Try again."); console.warn(e); };
 $("#bPdf").onclick = async () => {
   const btn = $("#bPdf"); btn.disabled = true; btn.textContent = "Making PDF…";

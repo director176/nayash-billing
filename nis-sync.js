@@ -163,7 +163,7 @@
         apply(await fetchBook());
       } catch (e) { console.warn(e); status("offline"); }
     }
-    window.NIS_CLIENT = { token: TOKEN, ok: null, tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a, ...(pinGet() ? { pin: pinGet() } : {}) }); if (error) throw error; return data; } };
+    window.NIS_CLIENT = { token: TOKEN, ok: null, pinNow: () => pinGet(), tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a, ...(pinGet() ? { pin: pinGet() } : {}) }); if (error) throw error; return data; } };
     window.NIS_SYNC = true;
     window.claude = { use: async (n) => (n === "db" ? RO : n === "user" ? { id: async () => "nayash" } : null) };
     addEventListener("online", load);
@@ -228,6 +228,7 @@
   window.NIS_SIGN_OUT = async () => { try { await sb.auth.signOut(); } catch {} [K.cache, K.pend, K.who, "ng.book", "ng.clients", "ng.contracts", "ng.co", "ng.draft"].forEach((k) => { try { localStorage.removeItem(k); } catch {} }); location.reload(); };
   window.NIS_PENDING = () => Object.keys(pending).length;
   window.NIS_LINKS = {
+    pins: async () => { const { data, error } = await sb.from("nis_client_links").select("contract_id,pin").eq("active", true).not("pin", "is", null); if (error) throw error; const m = {}; data.forEach((r) => r.pin && (m[r.contract_id] = r.pin)); return m; },
     pin: async (token, pin) => { const { error } = await sb.from("nis_client_links").update({ pin: pin || null, fails: 0, locked_until: null }).eq("token", token); if (error) throw error; },
     get: async (cid) => { const { data, error } = await sb.from("nis_client_links").select("token,active,created_at,last_opened_at,pin,locked_until").eq("contract_id", cid).eq("active", true).order("created_at", { ascending: false }).limit(1); if (error) throw error; return data[0] || null; },
     make: async (cid) => { const a = new Uint8Array(18); crypto.getRandomValues(a); const token = btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_"); const { error } = await sb.from("nis_client_links").insert({ token, contract_id: cid }); if (error) throw error; return { token, active: true }; },
