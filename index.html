@@ -4125,6 +4125,7 @@ function poForm(p0, imp) {
     if ([0, 5, 12, 18, 28].includes(r.g)) $("#oGs").value = String(r.g);
     $("#oDs").value = r.disc ? String(r.disc) : "";
     if (r.gstin && !$("#oG").value) $("#oG").value = r.gstin;
+    if (r.phone && !$("#oPh").value) $("#oPh").value = r.phone;
     if (r.vendor && !$("#oV").value) { $("#oV").value = qiTitle(r.vendor).replace(/\b(Llp|Pvt|Ltd)\b/g, (x) => x.toUpperCase()); $("#oV").dispatchEvent(new Event("change")); }
     if (r.date && !/quotation dated/i.test($("#oT").value)) $("#oT").value = `As per your quotation dated ${r.date}.\n` + $("#oT").value;
     tot();
@@ -4158,8 +4159,9 @@ const QI_HEAD = /^(sr\.?|s\.?\s?no\.?|sl\.?|no\.?|image|sku|item|items|descripti
 const QI_CHARGE = /(freight|transport|cartage|unloading|loading|packing|forwarding|delivery|installation|handling|courier|labour|fitting)/i;
 const QI_TOTAL = /(grand\s*total|final\s*amount|net\s*amount|net\s*payable|amount\s*payable|total\s*payable|total\s*amount|invoice\s*total|quotation\s*total)/i;
 function qiParse(rows, name) { // rows: arrays of cell strings, left to right
-  const items = [], out = { items, charges: [], final: null, disc: 0, gst: { found: false, rate: null }, date: "", gstin: "", notes: [] };
-  let section = "", inTable = false;
+  const items = [], out = { items, charges: [], final: null, disc: 0, gst: { found: false, rate: null }, date: "", gstin: "", phone: "", notes: [] };
+  let section = "", inTable = false, defU = "", lastLone = "", byAmt = 0, boxCol = false, qtyCol = false;
+  const LABEL = /^(vendor|supplier|seller|party|firm|company)(\s*name)?\s*:?$/i, LABELS = /^(vendor|supplier|seller|party|firm|company|gstin|pan|cin|msme|udyam|address|phone|mobile|email|e-mail|contact|state|bank|ifsc|a\/c)\b/i;
   const isHeader = (cells) => cells.filter((c) => QI_HEAD.test(c.trim())).length >= 3;
   for (const raw of rows) {
     let cells = raw.map((c) => String(c ?? "").replace(/\s+/g, " ").trim()).filter(Boolean); if (!cells.length) continue;
@@ -4168,13 +4170,16 @@ function qiParse(rows, name) { // rows: arrays of cell strings, left to right
     const line = cells.join(" ");
     const dm = line.match(/\bdate\s*[:\-]?\s*(\d{1,2}[\s\-\/.](?:\d{1,2}|[a-z]{3,9})[\s\-\/.]\d{2,4})/i); if (dm && !out.date) out.date = dm[1];
     const gm = line.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/); if (gm && !out.gstin) out.gstin = gm[0];
-    if (isHeader(cells)) { inTable = true; continue; }
+    const pm = line.match(/(?:^|\D)([6-9]\d{9})(?!\d)/); if (pm && !out.phone && !/gstin|udyam|cin|a\/c|account|ifsc/i.test(line)) out.phone = pm[1];
+    if (isHeader(cells)) { inTable = true; const hb = cells.findIndex((c) => /^box(es)?$|^boxes?\s*\(?(nos|qty)?\)?$/i.test(c)), hr = cells.findIndex((c) => /^(rate|price)/i.test(c)); boxCol = hb >= 0 && hr === hb + 1; qtyCol = cells.some((c) => /^(qty|quantity)/i.test(c)); const hu = line.match(/sq\.?\s?ft|sft|sq\.?\s?m(?:tr|t)?\b|r\.?mt|rft|nos|pcs/i); if (hu) { const k = hu[0].toUpperCase().replace(/\s+/g, " "); defU = /^SQ\.?\s?M/.test(k) ? "Sqm" : /^SQ|SFT/.test(k) ? "Sqft" : QI_UNITS[k.replace(/\./g, "")] || defU; } continue; }
+    // "Vendor: Rangoli Concepts", or the label on its own row next to the name
+    if (LABEL.test(cells[0])) { const v = cells.slice(1).join(" ").trim(); if (v && !/\d{5,}/.test(v)) out.vendor = v; else if (lastLone) out.vendor = lastLone; continue; }
     const nums = cells.map(qiNum), pct = cells.map((c) => /%$/.test(c) || /^\d+(\.\d+)?\s*%$/.test(c));
     // GST lines
     if (/\b(c|s|i)?gst\b/i.test(line) && nums.some((n) => n != null) && !cells.some((c) => QI_UNIT_RX.test(c))) {
       out.gst.found = true; const r = line.match(/(\d{1,2}(?:\.\d+)?)\s*%/); if (r) { const v = +r[1]; out.gst.rate = /\b(c|s)gst\b/i.test(line) ? (out.gst.rate || 0) + v : v; } continue; }
     if (/round\s*off/i.test(line)) continue;
-    if (QI_TOTAL.test(line)) { const v = [...nums].reverse().find((n) => n != null); if (v != null) { const rank = /grand|final|net|payable/i.test(line) ? 2 : 1; if (!out.final || rank >= out.final.rank) out.final = { v, rank }; } continue; }
+    if (QI_TOTAL.test(line)) { const v = [...nums].reverse().find((n) => n != null); if (v != null) { const rank = /grand|final|net|payable/i.test(line) ? 2 : 1; if (!out.final || rank >= out.final.rank) out.final = { v, rank }; inTable = false; section = ""; } continue; }
     if (/^(less\s*)?(special\s*|cash\s*|trade\s*)?discount\b/i.test(line) && !cells.some((c) => QI_UNIT_RX.test(c))) { const v = [...nums].reverse().find((n) => n != null); if (v) out.disc += Math.abs(v); continue; }
     const textCells = cells.filter((c, i) => nums[i] == null && !QI_UNIT_RX.test(c) && !pct[i]);
     // a charge line: "Freight 10,000"
@@ -4186,21 +4191,30 @@ function qiParse(rows, name) { // rows: arrays of cell strings, left to right
     const numIdx = nums.map((n, i) => (n != null && !pct[i] ? i : -1)).filter((i) => i >= 0);
     if (!textCells.length) { continue; }
     if (textCells.length === 1 && !numIdx.length && qi < 0) { // a heading such as MAIN FLOOR / KITCHEN AREA, or the vendor's name above the table
-      const h = textCells[0], junk = /^(original|duplicate|triplicate|quotation|quote|estimate|proforma|tax invoice|tile|tiles|page|to|from|ref|subject)\b|[:@]|\d{5,}/i.test(h);
+      const h = textCells[0], junk = /^(original|duplicate|triplicate|quotation|quote|estimate|proforma|tax invoice|tile|tiles|page|to|from|ref|subject)\b|[:@]|\d{5,}/i.test(h) || LABELS.test(h);
+      if (!junk) lastLone = h.replace(/\s+/g, " ");
       if (!inTable) { if (!junk && !out.vendor && h.length >= 4 && h.length <= 60) out.vendor = h.replace(/\s+/g, " "); }
       else if (h.length <= 40 && !junk) section = qiTitle(h);
       continue; }
     if (qi < 0 && numIdx.length < 2) continue;
     const amtI = numIdx[numIdx.length - 1], amount = nums[amtI];
-    let q, u = "", r = null;
+    let q, u = "", r = null, boxN = 0;
     if (qi >= 0) { const m = cells[qi].match(QI_UNIT_RX); q = qiNum(m[1]); u = QI_UNITS[m[2].toUpperCase().replace(/\s+/g, " ")] || qiTitle(m[2]); }
     if (qi >= 0 && amtI <= qi) continue;
     const cand = numIdx.filter((i) => i !== amtI && (qi < 0 || i < qi)).map((i) => nums[i]);
     if (q == null) { // no unit: find a pair that multiplies to the amount
       const N = numIdx.filter((i) => i !== amtI).map((i) => nums[i]);
-      outer: for (let a = 0; a < N.length; a++) for (let b = 0; b < N.length; b++) if (a !== b && Math.abs(N[a] * N[b] - amount) <= Math.max(1, amount * 0.005)) { q = N[a] <= N[b] ? N[a] : N[b]; r = N[a] <= N[b] ? N[b] : N[a]; break outer; }
+      // the rate is normally the column just before the amount; the quantity is an earlier column. Tiles sold by the box bill full boxes, so amount ÷ rate is the area billed.
+      if (numIdx.length >= 3) { const rt = nums[numIdx[numIdx.length - 2]], bq = rt > 0 ? Math.round(amount / rt * 100) / 100 : 0, E = numIdx.slice(0, -2).map((i) => nums[i]);
+        const exact = E.find((v) => v > 0 && Math.abs(v * rt - amount) <= 1), asked = E.find((v) => v > 0 && bq >= v * 0.6 && bq <= v * 1.4);
+        if (exact != null) { q = exact; r = rt; if (boxCol && !qtyCol && exact === nums[numIdx[numIdx.length - 3]]) u = "Box"; } else if (asked != null) { q = bq; r = rt; byAmt++; }
+        else if (inTable && boxCol && bq > 0) { q = bq; r = rt; byAmt++; } // only boxes are listed, priced per sq ft: amount ÷ rate is the area
+        if (boxCol && u !== "Box") { const bx = nums[numIdx[numIdx.length - 3]]; if (bx > 0 && numIdx.length >= 3) boxN = bx; } }
+      if (q == null) outer: for (let a = 0; a < N.length; a++) for (let b = 0; b < N.length; b++) if (a !== b && Math.abs(N[a] * N[b] - amount) <= Math.max(1, amount * 0.005)) { q = N[a] <= N[b] ? N[a] : N[b]; r = N[a] <= N[b] ? N[b] : N[a]; break outer; }
       if (q == null) continue;
     }
+    if (!u && defU) u = defU;
+    if (!u && boxN) u = "Sqft";
     if (!(q > 0) || !(amount > 0)) continue;
     if (r == null) r = cand.find((c) => Math.abs(q * c - amount) <= Math.max(1, amount * 0.005)) ?? null;
     if (r == null) r = Math.round(amount / q * 100) / 100;
@@ -4209,6 +4223,7 @@ function qiParse(rows, name) { // rows: arrays of cell strings, left to right
     let desc = cells.slice(0, tail).filter((c, i) => !(i === 0 && /^\d{1,3}$/.test(c) && tail > 1)).join(" ").replace(/\s+/g, " ").trim();
     if (!desc) continue;
     inTable = true;
+    if (boxN) desc += boxN > q ? ` · ${boxN} pcs` : ` · ${boxN} box${boxN === 1 ? "" : "es"}`; // more "boxes" than sq ft means it counts pieces
     items.push({ n: (section ? section + " · " : "") + desc, q, u, r, amt: Math.round(q * r * 100) / 100, quoted: amount });
   }
   // de-duplicate names so the PO's item check can tell lines apart
@@ -4220,6 +4235,7 @@ function qiParse(rows, name) { // rows: arrays of cell strings, left to right
   if (fin) { const pre = out.incl ? fin : fin / (1 + out.g / 100), diff = Math.round((linesTot - pre) * 100) / 100;
     if (diff > 0.5 && diff <= linesTot * 0.25) out.disc = Math.max(out.disc, diff);
     else if (diff < -0.5) out.notes.push(`The quote's total is ${money(fin)}, more than its lines add up to. Check for a line I couldn't read.`); }
+  if (byAmt) out.notes.push(`${byAmt} line${byAmt === 1 ? " is" : "s are"} billed by full boxes, so the quantity is the quote's amount ÷ rate: the area actually billed, in sq ft. The box count is in each line's name.`);
   out.disc = Math.round(out.disc * 100) / 100;
   out.mismatch = items.filter((it) => Math.abs(it.amt - it.quoted) > Math.max(1, it.quoted * 0.005)).length;
   out.name = name;
@@ -5449,8 +5465,10 @@ function rateBook(skipId) {
   Object.values(book2).forEach((e) => { e.buys.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at)); e.last = e.buys[0]; e.best = e.buys.reduce((a, b) => (b.r < a.r ? b : a)); });
   return book2;
 }
+document.addEventListener("input", (e) => { const r = e.target.closest?.(".it-r"); if (!r || !e.target.matches("[data-iq],[data-ir],[data-in]")) return; const a = num(r.querySelector("[data-iq]").value) * num(r.querySelector("[data-ir]").value), o = r.querySelector(".it-amt"); if (o) o.textContent = a ? inr(a, 2) : "—"; const n = r.querySelector("[data-in]"); if (e.target === n) { n.style.height = "auto"; n.style.height = n.scrollHeight + 2 + "px"; } });
 function itemRow(it, vid) {
-  return `<div class="it-r"><input class="inp" data-in list="itemList" value="${esc(it.n || "")}" placeholder="18 mm BWP ply" aria-label="Item"><input class="inp" data-iq inputmode="decimal" value="${esc(it.q || "")}" placeholder="Qty" aria-label="Quantity"><input class="inp" data-iu value="${esc(it.u || "")}" placeholder="sheet" aria-label="Unit"><input class="inp" data-ir inputmode="decimal" value="${esc(it.r || "")}" placeholder="₹ rate" aria-label="Rate"><button type="button" class="lnk" data-itx aria-label="Remove item">✕</button><div class="it-hint"></div></div>`;
+  const a = num(it.q) * num(it.r);
+  return `<div class="it-r"><textarea class="inp it-n" data-in rows="${Math.min(3, Math.max(1, Math.ceil(String(it.n || "").length / 30)))}" placeholder="Item, e.g. 18 mm BWP ply" aria-label="Item">${esc(it.n || "")}</textarea><input class="inp" data-iq inputmode="decimal" value="${esc(it.q || "")}" placeholder="Qty" aria-label="Quantity"><input class="inp" data-iu value="${esc(it.u || "")}" placeholder="Unit" aria-label="Unit"><input class="inp" data-ir inputmode="decimal" value="${esc(it.r || "")}" placeholder="₹ Rate" aria-label="Rate"><output class="it-amt" aria-label="Line amount">${a ? inr(a, 2) : "—"}</output><button type="button" class="lnk" data-itx aria-label="Remove item">✕</button><div class="it-hint"></div></div>`;
 }
 function rateHint(row, vid, vendor) {
   const e = rateBook(vid)[itemKey(row.querySelector("[data-in]").value)], h = row.querySelector(".it-hint"), r = num(row.querySelector("[data-ir]").value);
@@ -6178,9 +6196,11 @@ body.client{background:var(--bg)}
 .pf-x{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--red);padding:8px 10px;margin-bottom:8px}
 .pf-x b{display:block;color:var(--red);font-size:13px}.pf-x span{font-size:11.5px;color:var(--sub)}
 .it-h{display:flex;gap:8px;align-items:baseline;margin:12px 0 6px}.it-h b{flex:none;font-size:12px;letter-spacing:1.2px;text-transform:uppercase}.it-h span{font-size:11.5px;color:var(--sub)}
-.it-r{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px 84px 26px;gap:5px;margin-bottom:6px;align-items:center}
+.it-r{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,.8fr) minmax(0,1fr) minmax(76px,auto) 28px;gap:6px;margin-bottom:8px;align-items:center;padding:8px;border-radius:16px;background:var(--chip);border:1px solid var(--line);box-shadow:var(--tsh),var(--tsh2)}
+.it-r [data-in]{grid-column:1/-1;font-weight:600}.it-n{resize:none;line-height:1.35;padding-top:9px;padding-bottom:9px;field-sizing:content;min-height:42px;font:inherit;font-weight:600}.it-r .inp{margin:0;min-width:0}
+.it-amt{text-align:right;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .it-hint{grid-column:1/-1;font-size:11.5px;color:var(--sub);margin-top:-2px}.it-hint.dear{color:var(--red)}.it-hint.good{color:#1f8f4e}
-@media(max-width:560px){.it-r{grid-template-columns:52px 58px minmax(0,1fr) 26px}.it-r [data-in]{grid-column:1/-1}}
+
 .dz-btns{display:flex;gap:6px;margin-left:auto}
 .rb{display:grid;gap:6px}.rb-r{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:8px;align-items:center;border:1px solid var(--line);background:var(--chip);padding:8px 12px}
 .rb-r b{display:block;font-size:13px}.rb-r span{font-size:11px;color:var(--sub)}.rb-p span{font-weight:700;font-size:13px;color:var(--ink)}.rb-p .best{color:#1f8f4e}.rb-p .up{color:var(--red)}.rb-p em{display:block;font-style:normal;font-size:11px;color:var(--sub)}
