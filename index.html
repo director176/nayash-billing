@@ -3821,9 +3821,9 @@ function side() {
   const txt = `Dear ${first || "Sir/Madam"},\n\nPlease find our ${TYPES[doc.type].title.toLowerCase()} ${doc.no || nextNo(doc.type)}${doc.project ? " for " + doc.project : ""}: ${money(c.total)}${doc.type === "receipt" ? " received, with thanks" : doc.due ? `, due ${fmtD(doc.due)}` : ""}.\n${doc.type === "receipt" ? "" : `\nPay to ${co.accName}, ${co.bank}\nA/c ${co.acc} · IFSC ${co.ifsc}${co.upi ? "\nUPI " + co.upi : ""}\n`}\nSharing the ${TYPES[doc.type].title.toLowerCase()} PDF here.\n\nNayash Group · Where Smiles Begin`;
   $("#waGo").href = `https://wa.me/${to}?text=${encodeURIComponent(txt)}`;
   // this financial year, from saved tax invoices
-  const fy = fyOf(todayStr()), inv = Object.values(book).filter((b) => b.type === "tax" && fyOf(b.date) === fy);
-  const billed = inv.reduce((a, b) => a + calc(b).total, 0), paid = inv.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0);
-  $("#fyBilled").textContent = lakh(billed); $("#fyPaid").textContent = lakh(paid); $("#fyDue").textContent = lakh(billed - paid);
+  const fy = fyOf(todayStr()), dueNow = r2(owed().reduce((a, o) => a + o.amt, 0));
+  const paid = r2(Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled" && fyOf(r.paidOn || r.date) === fy).reduce((a, r) => a + calc(r).total, 0) + Object.values(book).filter((b) => b.type === "tax" && b.status === "paid" && !Object.values(book).some((r) => r.type === "receipt" && r.forDoc === b.id) && fyOf(b.paidOn || b.date) === fy).reduce((a, b) => a + calc(b).total, 0));
+  $("#fyBilled").textContent = lakh(paid + dueNow); $("#fyPaid").textContent = lakh(paid); $("#fyDue").textContent = lakh(dueNow);
   if (OFFLINE) { const t = LS.get("ng.backupAt", null), old = !t || Date.now() - new Date(t) > 7 * 864e5; $("#bkSide").hidden = !!window.NIS_SYNC || !(old && Object.keys(book).length); }
   const sg = co.sign || {};
   $("#sigSlip").innerHTML = sg.img ? (sg.seal !== false ? `<div class="stampblk mini"><img class="fstamp" src="${STAMP_SRC()}" alt=""><img class="ink" src="${sg.img}" alt="Your signature"></div>` : `<img class="s" src="${sg.img}" alt="Your signature">`) : `<span class="none">No signature yet</span>`;
@@ -4480,8 +4480,8 @@ function drawPulse() {
   const keepY = el.querySelector(".pz-sc")?.scrollTop || 0, keepX = el.querySelector(".pz-cards")?.scrollLeft || 0;
   const I = insights(), F = forecast(35), hasCash = co.cashNow !== "" && co.cashNow != null, inn = F.reduce((a, w) => a + w.inn, 0), outg = F.reduce((a, w) => a + w.out, 0), end = F[F.length - 1]?.run ?? 0, low = F.find((w) => w.run < 0);
   const L = owed(), toCol = r2(L.reduce((a, o) => a + o.amt, 0)), late = r2(L.filter((o) => o.days > 0).reduce((a, o) => a + o.amt, 0)), toP = r2(toPay().reduce((a, o) => a + o.bal, 0));
-  const big = hasCash ? num(co.cashNow) : toCol;
-  const pts = [hasCash ? num(co.cashNow) : 0, ...F.map((w) => (hasCash ? w.run : w.run - num(co.cashNow)))], mx = Math.max(1, ...pts.map(Math.abs)), W = 300, H = 56;
+  const ct = cashToday(), big = hasCash ? ct : toCol;
+  const pts = [hasCash ? ct : 0, ...F.map((w) => (hasCash ? w.run : w.run - (ct || 0)))], mx = Math.max(1, ...pts.map(Math.abs)), W = 300, H = 56;
   const xy = pts.map((v, i) => [Math.round(i * (W / (pts.length - 1)) * 10) / 10, Math.round((H / 2 - (v / mx) * (H / 2 - 4)) * 10) / 10]);
   const line = xy.map((p, i) => (i ? "L" : "M") + p.join(" ")).join(" ");
   const ks = Object.values(contracts).filter((k) => !k.archived).sort((a, b) => projHealth(b, I).lvl - projHealth(a, I).lvl);
@@ -4503,7 +4503,7 @@ function drawPulse() {
           <div class="pc-rings">${h.rings.map((r) => `<div class="rg">${ringSvg(r.p, r.c)}<b>${esc(r.v)}</b><span>${r.l}</span></div>`).join("")}</div>
           <div class="pc-ft"><span>Contract ${lakh(h.total)}</span><span>${h.due > 0.5 ? `<b>${lakh(h.due)}</b> due` : "Nothing due"}</span></div></div>
         <div class="pc-bk"><span class="pc-k">${esc(k.title)}</span>
-          <div class="pc-nums"><div><span>Billed</span><b>${lakh(h.P.billed)}</b></div><div><span>Received</span><b>${lakh(h.P.recd)}</b></div><div><span>Spent</span><b>${lakh(h.P.costInc)}</b></div><div><span>Cash from it</span><b class="${h.P.cash < 0 ? "neg" : ""}">${h.P.cash < 0 ? "−" : ""}${lakh(Math.abs(h.P.cash))}</b></div></div>
+          <div class="pc-nums"><div><span>Billed</span><b>${lakh(h.P.raised)}</b></div><div><span>Received</span><b>${lakh(h.P.recd)}</b></div><div><span>Spent</span><b>${lakh(h.P.costInc)}</b></div><div><span>Cash from it</span><b class="${h.P.cash < 0 ? "neg" : ""}">${h.P.cash < 0 ? "−" : ""}${lakh(Math.abs(h.P.cash))}</b></div></div>
           <div class="pc-al">${h.mine.length ? h.mine.slice(0, 3).map((x) => `<div class="pc-a l${x.lvl}"><i></i><span>${esc(x.t)}</span></div>`).join("") + (h.mine.length > 3 ? `<div class="pc-a more">+${h.mine.length - 3} more below</div>` : "") : `<div class="pc-a ok"><i></i>Nothing needs you here.</div>`}</div>
           <div class="pc-bt"><button type="button" data-pz-open="${esc(k.id)}">Open project</button><button type="button" data-pz-prof="${esc(k.id)}">Profit</button></div></div>
       </div></div>`; }).join("")}</div></section>` : ""}
@@ -5063,7 +5063,7 @@ function payNow(v, pre = {}) {
       if (after < 0) { okAnyway = true; $("#yMsg").innerHTML = `<div class="paywarn"><b>${esc(k.title)} would go ${lakh(-after)} into your own pocket.</b><span>${esc(k.client.name || "The client")} has paid ${lakh(P.recd)}; vendors on this project would be paid ${lakh(P.paidOut + a)}.${owed().some((o) => o.b.contractId === k.id) ? " There are bills due from the client: chase those first." : " Bill the next stage before paying, if you can."}</span></div>`; $("#yGo").textContent = "Record anyway"; return; } }
     const T = isAdj ? { tds: 0 } : tdsNow();
     if (T.P && T.P.kind && (!tdsOf(v.vendor.name) || tdsOf(v.vendor.name).kind !== T.P.kind || (tdsOf(v.vendor.name).pan || "") !== (T.P.pan || ""))) { co.tdsV = { ...(co.tdsV || {}), [vKey(v.vendor.name)]: { kind: T.P.kind, pan: T.P.pan || "" } }; await saveCo(); }
-    const x = { id: uid(), amt: r2(a - num(T.tds)), date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
+    const x = { id: uid(), at: new Date().toISOString(), amt: r2(a - num(T.tds)), date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
     if (num(T.tds) > 0) Object.assign(x, { tds: T.tds, tdsKind: T.kind, tdsRate: T.rate, tdsBase: T.base, tdsCatchUp: T.catchUp || 0, tdsCatch: T.catchIds || [] }); else if (T.noTds) x.noTds = true;
     v.pays = [...(v.pays || []), x]; await savePay(v);
     if (x.mode === ADJ) await useAdvance(v, a, x.date);
@@ -5161,7 +5161,7 @@ function openTDS() {
   document.querySelectorAll("[data-vk],[data-vp]").forEach((el) => (el.onchange = () => saveV(el.dataset.vk || el.dataset.vp).then(() => say("Vendor TDS saved."))));
   $("#dBody").onclick = async (e) => {
     const d = e.target.closest("[data-dep]"); if (d) { const f = d.closest(".tds-dform"), amt = num(f.querySelector("[data-da]").value); if (!(amt > 0)) return say("Enter the amount deposited.");
-      co.tdsDep = [...(co.tdsDep || []), { id: "t" + Date.now().toString(36), month: d.dataset.dep, amt, date: f.querySelector("[data-dd]").value || todayStr(), ref: f.querySelector("[data-dr]").value.trim() }]; await saveCo(); say("TDS deposit saved."); return openTDS(); }
+      co.tdsDep = [...(co.tdsDep || []), { id: "t" + Date.now().toString(36), at: new Date().toISOString(), month: d.dataset.dep, amt, date: f.querySelector("[data-dd]").value || todayStr(), ref: f.querySelector("[data-dr]").value.trim() }]; await saveCo(); say("TDS deposit saved."); return openTDS(); }
     const x = e.target.closest("[data-tddel]"); if (x) { if (x.dataset.armed !== "1") { x.dataset.armed = "1"; x.textContent = "Tap again"; return; } co.tdsDep = (co.tdsDep || []).filter((q) => q.id !== x.dataset.tddel); await saveCo(); return openTDS(); }
   };
 }
@@ -5354,6 +5354,17 @@ function slideify(btn) {
 }
 
 // --- profit per project: billed work against vendor costs, and where the cash stands ---
+// the bank balance you entered, moved by every receipt and payment recorded after it
+const localDay = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function cashMoves() {
+  const at = co.cashAt || (co.cashNow !== "" && co.cashNow != null ? "2026-12-16T18:30:00.000Z" : ""), dl = at ? localDay(at) : ""; // balances entered before v42 carry no date: they were entered before 17 Dec 2026 if (!dl) return { inn: 0, out: 0, at: "" };
+  const after = (d, ts) => { d = String(d || "").slice(0, 10); return d > dl || (d === dl && (!ts || ts > at)); };
+  const inn = Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled" && after(r.paidOn || r.date, r.savedAt)).reduce((a, r) => a + calc(r).total, 0);
+  let out = 0; vBills().forEach((v) => (v.pays || []).forEach((x) => { if (x.mode !== ADJ && after(x.date, x.at)) out += num(x.amt); }));
+  advances().forEach((a) => { if (after(a.date, a.at)) out += num(a.amount); }); (co.tdsDep || []).forEach((d) => { if (after(d.date, d.at)) out += num(d.amt); });
+  return { inn: r2(inn), out: r2(out), at };
+}
+const cashToday = () => { if (co.cashNow === "" || co.cashNow == null) return null; const m = cashMoves(); return r2(num(co.cashNow) + m.inn - m.out); };
 function profitOf(k) {
   const docs = ofContract(k), tax = docs.filter((b) => b.type === "tax" && b.status !== "draft");
   const rev = tax.reduce((a, b) => a + calc(b).taxable, 0), billed = tax.reduce((a, b) => a + calc(b).total, 0), recd = receivedOf(docs, true);
@@ -5365,7 +5376,8 @@ function profitOf(k) {
   const projCost = hasBud ? [...new Set([...Object.keys(bud), ...Object.keys(byCat)])].reduce((a, c) => a + Math.max(num(bud[c]), byCat[c] || 0), 0) : null;
   const extras = bills.filter((v) => v.extra && !v.voId), extraCost = extras.reduce((a, v) => a + num(v.amount) - num(v.gst), 0);
   const credit = Math.max(0, creditAvail(k.id)), recdAll = r2(recd + credit);
-  return { rev: r2(rev), billed: r2(billed), recd: recdAll, cost: r2(cost), costInc: r2(costInc), paidOut: r2(paidOut), margin: r2(rev - cost), cash: r2(recdAll - paidOut), value: r2(value), dueOut: r2(costInc - paidOut), bills: bills.length,
+  const raised = r2(billed + docs.filter((b) => (b.type === "proforma" || b.type === "demand") && !["draft", "cancelled"].includes(b.status) && !(b.fromDoc && book[b.fromDoc]?.status && book[b.fromDoc].status !== "draft")).reduce((a, b) => a + calc(b).total, 0));
+  return { rev: r2(rev), billed: r2(billed), raised, recd: recdAll, cost: r2(cost), costInc: r2(costInc), paidOut: r2(paidOut), margin: r2(rev - cost), cash: r2(recdAll - paidOut), value: r2(value), dueOut: r2(costInc - paidOut), bills: bills.length,
     byCat, bud, hasBud, projCost: projCost == null ? null : r2(projCost), projMargin: projCost == null ? null : r2(value - projCost), projPct: projCost == null || !value ? null : Math.round((value - projCost) / value * 100), target: num(k.target ?? 30), extras, extraCost: r2(extraCost) };
 }
 function openProfit(focus) {
@@ -5421,12 +5433,12 @@ function forecast(days) {
   (co.fixed || []).forEach((f) => { if (!(num(f.amt) > 0)) return; for (let i = 0; i < 4; i++) { const m = new Date(t0.getFullYear(), t0.getMonth() + i, 1), dd = Math.min(Math.max(1, num(f.day) || 1), new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), due = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; if (due >= today && due <= end) put("out", due, { amt: num(f.amt), label: `${f.name} (monthly)`, fixed: true }); } });
   gstDueList(today, end).forEach((g) => put("out", g.due, { amt: g.amt, label: `GST for ${g.label}${g.part ? " so far" : ""}`, gst: true, note: `${inr(g.outG, 0)} on sales − ${inr(g.itc, 0)} on purchases` }));
   tdsPending().forEach((o) => put("out", o.due, { amt: o.left, label: `TDS deducted in ${new Date(o.m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long" })}`, late: o.due < today ? Math.round((t0 - new Date(o.due + "T12:00:00")) / 864e5) : 0 }));
-  let run = num(co.cashNow);
+  let run = cashToday() || 0;
   W.forEach((w) => { run += w.inn - w.out; w.run = run; });
   return W;
 }
 function openForecast(days, fxOpen) {
-  const W = forecast(days), inn = W.reduce((a, w) => a + w.inn, 0), out = W.reduce((a, w) => a + w.out, 0), exp = W.reduce((a, w) => a + w.exp, 0), start = num(co.cashNow), hasStart = co.cashNow !== "" && co.cashNow != null;
+  const W = forecast(days), inn = W.reduce((a, w) => a + w.inn, 0), out = W.reduce((a, w) => a + w.out, 0), exp = W.reduce((a, w) => a + w.exp, 0), start = cashToday() || 0, hasStart = co.cashNow !== "" && co.cashNow != null;
   const max = Math.max(1, ...W.map((w) => Math.max(w.inn, w.out))), lo = Math.min(0, start, ...W.map((w) => w.run)), hi = Math.max(1, start, ...W.map((w) => w.run));
   const H = 150, y = (v) => (H - 10) - (v - lo) / (hi - lo || 1) * (H - 20), n = W.length, cw = 100 / n, bh = (v) => (v / max * (H - 30)).toFixed(1);
   const line = [start, ...W.map((w) => w.run)].map((v, i) => `${(i * cw).toFixed(2)},${y(v).toFixed(1)}`).join(" ");
@@ -5441,7 +5453,7 @@ function openForecast(days, fxOpen) {
       ${hasStart || W.some((w) => w.inn || w.out) ? `<polyline points="${line}" fill="none" stroke="#e0a42b" stroke-width=".8" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
     </svg><div class="fc-x">${W.map((w, i) => `<span>${i === 0 ? "This wk" : fd(w.from)}</span>`).join("")}</div>
     <div class="fc-key"><span><i class="k1"></i>Billed, awaiting payment</span><span><i class="k4"></i>Not billed yet</span><span><i class="k2"></i>Going out</span><span><i class="k3"></i>${hasStart ? "Projected bank balance" : "Projected total"}</span></div><p class="fc-note">A forecast only. Nothing here has been received: money counts as received when you record a payment.</p></div>
-    <div class="fl" style="margin:10px 0"><label for="fcNow">Money in the bank today (₹)</label><input class="inp" id="fcNow" inputmode="decimal" value="${hasStart ? start : ""}" placeholder="Add it to see your balance week by week"></div>
+    <div class="fl" style="margin:10px 0"><label for="fcNow">Money in the bank today (₹)</label><input class="inp" id="fcNow" inputmode="decimal" value="${hasStart ? start : ""}" placeholder="Add it to see your balance week by week">${(() => { const m = cashMoves(); return hasStart && m.at ? `<em class="fc-mv">You entered ${money(num(co.cashNow))} on ${fmtD(localDay(m.at))}. Since then: +${money(m.inn)} received, −${money(m.out)} paid. It updates with every receipt and payment you record.</em>` : ""; })()}</div>
     <details class="fx" ${fixed.length && !fxOpen ? "" : "open"}><summary><b>Monthly fixed costs</b><span>${fixed.length ? `${lakh(fixedTot)} a month · ${fixed.length} item${fixed.length > 1 ? "s" : ""}` : "Salaries, rent, EMIs: add them so the forecast is real"}</span></summary>
       <div id="fxList">${fixed.map((f) => `<div class="fx-r"><span>${esc(f.name)}</span><span>${money(num(f.amt))}</span><span>on the ${ord(num(f.day) || 1)}</span><button type="button" class="lnk" data-fxdel="${esc(f.id)}">Remove</button></div>`).join("")}</div>
       <div class="fx-add"><input class="inp" id="fxN" placeholder="Office rent"><input class="inp" id="fxA" inputmode="decimal" placeholder="₹ a month"><input class="inp" id="fxD" inputmode="numeric" placeholder="Day" value="1"><button type="button" class="btn red" id="fxGo">Add</button></div></details>
@@ -5450,7 +5462,7 @@ function openForecast(days, fxOpen) {
       ${w.outs.map((o) => `<div class="fc-r out ${o.gst ? "gst" : o.fixed ? "fix" : ""}"><span>${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}${o.note ? `<small>${esc(o.note)}</small>` : ""}</span><b>−${money(o.amt)}</b></div>`).join("")}</section>` : "").join("") || `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>Nothing due in or out in the next ${days} days.</div></div>`}
     <div class="sub">Built from due dates of bills you've sent, stages by their expected date (paid 7 days after billing), vendor bills, your monthly fixed costs, and GST due on the 20th (GST on sales less GST on purchases). Overdue amounts count in this week.</div>`);
   document.querySelectorAll("[data-days]").forEach((b) => (b.onclick = () => openForecast(+b.dataset.days)));
-  $("#fcNow").onchange = async () => { const v = $("#fcNow").value.trim(); co.cashNow = v === "" ? "" : num(v); await saveCo(); openForecast(days); duesBanner(); };
+  $("#fcNow").onchange = async () => { const v = $("#fcNow").value.trim(); co.cashNow = v === "" ? "" : num(v); co.cashAt = new Date().toISOString(); await saveCo(); openForecast(days); duesBanner(); };
   $("#fxGo").onclick = async () => { const n = $("#fxN").value.trim(), a = num($("#fxA").value), d = Math.min(31, Math.max(1, num($("#fxD").value) || 1)); if (!n || !(a > 0)) { say("Add a name and a monthly amount."); return; } co.fixed = [...fixed, { id: uid(), name: n, amt: a, day: d }]; await saveCo(); openForecast(days, true); duesBanner(); };
   $("#fxList").onclick = async (e) => { const x = e.target.closest("[data-fxdel]"); if (!x) return; co.fixed = fixed.filter((f) => f.id !== x.dataset.fxdel); await saveCo(); openForecast(days, true); duesBanner(); };
 }
@@ -5551,7 +5563,7 @@ function advForm() {
     if (!name) return ($("#aMsg").textContent = "Add the vendor's name.");
     if (!(amt > 0)) return ($("#aMsg").textContent = "Add the amount paid.");
     const known = vendors[name.toLowerCase()] || { name, phone: "", gstin: "" };
-    await savePay({ id: "a" + uid(), kind: "advance", vendor: { ...known, name: known.name || name }, amount: amt, date: $("#aD").value || todayStr(), mode: $("#aM").value, ref: $("#aR").value.trim(), contractId: $("#aP").value, note: $("#aN").value.trim(), used: [], at: new Date().toISOString() });
+    await savePay({ id: "a" + uid(), kind: "advance", at: new Date().toISOString(), vendor: { ...known, name: known.name || name }, amount: amt, date: $("#aD").value || todayStr(), mode: $("#aM").value, ref: $("#aR").value.trim(), contractId: $("#aP").value, note: $("#aN").value.trim(), used: [], at: new Date().toISOString() });
     openPay(); say(`Advance of ${money(amt)} to ${name} saved. Adjust it when their bill comes in.`);
   };
 }
@@ -6455,6 +6467,7 @@ html.home-lock,html.home-lock body{overflow:hidden}
 .dues.pay{background:linear-gradient(150deg,#2e2e33,#141416 70%);box-shadow:0 18px 36px #0005,0 1px 0 #ffffff14 inset}
 .road{background:linear-gradient(150deg,#26262b,#121214 70%);box-shadow:0 18px 36px #0005,0 1px 0 #ffffff14 inset}
 .rtb{border-color:#c9252c66}.rtb>:first-child{border-radius:19px 19px 0 0}
+.fc-mv{display:block;font-style:normal;font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.4}
 .pd-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .pd-strip button{display:flex;gap:10px;align-items:center;padding:12px 14px;border:0;background:var(--char);color:#fff;font:inherit;cursor:pointer;text-align:left;min-width:0;box-shadow:inset 0 -3px 0 var(--red)}
 .pd-strip button+button{box-shadow:inset 0 -3px 0 #b8893b}
