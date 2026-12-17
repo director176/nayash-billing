@@ -342,6 +342,7 @@ select.f{appearance:none;cursor:pointer}
 .po-t{margin:14px 0 0 auto;width:300px}.po-t div{display:flex;justify-content:space-between;padding:5px 0}.po-t .g{border-top:2px solid #1d1a18;margin-top:4px;padding-top:8px;font-size:15px}.po-t .g b{color:#c9252c}
 .po-f{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:30px;align-items:end}.po-f p{margin:0;color:#5d544e;line-height:1.6}
 .po-sg{position:relative;text-align:right;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end}.po-sg .seal{position:absolute;right:150px;bottom:40px;width:92px;opacity:.9}.po-sg .ink{max-height:60px;max-width:180px}.po-sg span{border-top:1px solid #1d1a18;padding-top:6px;font-weight:600}.po-sg .cg{font-size:9px;font-style:italic;color:#8a817a;margin-top:6px}
+.st-paper .st-b{color:#c9252c}.st-paper .st-b.adv{color:#b8893b}.st-paper td:nth-child(n+3),.st-paper th:nth-child(n+3){text-align:right;white-space:nowrap}.st-paper td small{font-size:9px;color:#8a7f75;letter-spacing:.5px}.st-paper tr.st-o td,.st-paper tr.st-t td{font-weight:700;background:#f7f2ed}.st-paper .st-po{margin:16px 0 0;font-size:11px}.st-paper .st-po i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#c9252c;margin-bottom:4px}.st-paper .st-po div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #eee5dc}
 .po-sg .stampblk{position:relative;width:232px;margin:4px 0 0 auto}.po-sg .stampblk .fstamp{display:block;width:100%;height:auto;opacity:.93;mix-blend-mode:multiply;transform:rotate(-1.2deg)}.po-sg .stampblk .ink{position:absolute!important;left:22%!important;right:auto!important;top:24%!important;bottom:auto!important;height:50%!important;max-height:none!important;max-width:62%!important;width:auto;object-fit:contain;object-position:center;z-index:1}
 /* ===== site pass (supervisor's phone) ===== */
 body.site #portal{display:none!important}
@@ -4420,6 +4421,7 @@ function insights() {
     add({ lvl: 2, pic: "think", k: "Not sent yet", t: `${b.no} for ${b.client.name || "a client"} is still a draft`, s: `${money(calc(b).net)}, saved ${d} day${d > 1 ? "s" : ""} ago. Until it's marked sent, it isn't counted in To collect or in profit.`, btn: "Open it", kid: b.contractId, go: () => { closePulse(); openSaved(b.id); } }); });
   Object.values(pos).filter((p) => !["draft", "cancelled"].includes(p.status) && !p.closed && p.need && p.need < todayStr() && poDel(p).st !== "full").forEach((p) => { const D = poDel(p);
     add({ lvl: 2, pic: "think", k: "Delivery pending", t: `${p.vendor.name}: ${D.st === "none" ? "nothing recorded as delivered" : `${D.pend} line${D.pend === 1 ? "" : "s"} still to come`}`, s: `${p.no} was needed by ${fmtD(p.need)}. Chase the vendor, or record what has arrived.`, btn: "Open PO", kid: p.contractId, go: () => { closePulse(); poView(p); } }); });
+  tdsPending().filter((o) => o.due <= addDays(todayStr(), 5)).forEach((o) => add({ lvl: o.due < todayStr() ? 1 : 2, pic: "stamp-show", k: o.due < todayStr() ? "TDS late" : "TDS due", t: `Deposit ${money(o.left)} TDS by ${fmtD(o.due)}`, s: `Taken from vendor payments in ${new Date(o.m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long" })}. ${o.due < todayStr() ? "Interest is 1.5% a month until it's deposited." : "Pay on the income-tax portal with your TAN, then mark it deposited."}`, btn: "Open TDS", go: () => { closePulse(); openTDS(); } }));
   readyToBill().forEach((r) => add({ lvl: 2, pic: "present", k: "Ready to bill", t: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} is ready: ${money(r.x.amt)}`, s: `${r.x.name}. ${r.days > 0 ? `Its date passed ${r.days} day${r.days > 1 ? "s" : ""} ago.` : "Its date is here."} Every day unbilled is a day later you get paid.`, btn: "Make the bill", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }));
   unbilled(21).filter((r) => r.days < -3).forEach((r) => { const sp = paySpeed(r.k.client?.name || ""); if (sp != null && sp > 7) add({ lvl: 1, pic: "think", k: "Bill early", t: `${r.k.client?.name || "This client"} takes about ${sp} days to pay`, s: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} (${money(r.x.amt)}) is expected ${fmtD(r.on)}. Send it ${Math.min(sp, -r.days)} days early and the money lands on time.`, btn: "Bill it now", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }); });
   Object.values(contracts).filter((k) => !k.archived).forEach((k) => { const P = profitOf(k);
@@ -4911,7 +4913,7 @@ const BUD_SPLIT_TURNKEY = { "Material": 45, "Contractor / labour": 30, "Furnitur
 const BUD_SPLIT_DESIGN = { "Consultant": 55, "Site expenses": 20, "Transport": 15, "Other": 10 };
 const CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Office", "Other"];
 const MODES = ["Bank transfer", "UPI", "Cheque", "Cash"];
-const paidOf = (v) => (v.pays || []).reduce((a, x) => a + num(x.amt), 0);
+const paidOf = (v) => (v.pays || []).reduce((a, x) => a + num(x.amt) + num(x.tds), 0); // TDS taken also settles the bill
 const ADJ = "Advance adjusted";
 const vBills = () => Object.values(pay).filter((v) => v.kind !== "advance");
 const advances = () => Object.values(pay).filter((v) => v.kind === "advance");
@@ -4933,7 +4935,7 @@ function openPay(filter = { proj: "", paid: false }) {
   all.forEach((o) => { const k = o.v.contractId || ""; const P = (byProj[k] = byProj[k] || { billed: 0, bal: 0 }); P.billed += num(o.v.amount); P.bal += o.bal; });
   const groups = {}; shown.forEach((o) => (groups[o.v.vendor.name] = groups[o.v.vendor.name] || []).push(o));
   const tag = (o) => o.bal <= 0.009 ? `<span class="tg pd">Paid</span>` : `${o.paid ? `<span class="tg pt">Part paid · ${money(o.paid)}</span>` : ""}<span class="tg">${dueWord(o)}</span>`;
-  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length ? `${open.length} bill${open.length === 1 ? "" : "s"} not fully paid` : "Nothing waiting to be paid"}</em></div><div class="dz-btns pay-acts"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pPO">Purchase orders${(() => { const n = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p))).length; return n ? ` (${n})` : ""; })()}</button><button class="btn" type="button" id="pRates">Rate book</button>${window.NIS_SITES || Object.keys(expenses).length ? `<button class="btn" type="button" id="pSite">Site expenses${expWaiting().length ? ` (${expWaiting().length})` : ""}</button>` : ""}</div></div>
+  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length ? `${open.length} bill${open.length === 1 ? "" : "s"} not fully paid` : "Nothing waiting to be paid"}</em></div><div class="dz-btns pay-acts"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pPO">Purchase orders${(() => { const n = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p))).length; return n ? ` (${n})` : ""; })()}</button><button class="btn" type="button" id="pRates">Rate book</button><button class="btn" type="button" id="pVend">Vendors</button><button class="btn" type="button" id="pTds">TDS${(() => { const t2 = tdsPending().reduce((a2, o2) => a2 + o2.left, 0); return t2 > 0.5 ? ` · ${lakh(t2)} due` : ""; })()}</button>${window.NIS_SITES || Object.keys(expenses).length ? `<button class="btn" type="button" id="pSite">Site expenses${expWaiting().length ? ` (${expWaiting().length})` : ""}</button>` : ""}</div></div>
     ${Object.keys(byProj).length ? `<div class="pj">${Object.entries(byProj).map(([k, P]) => `<button type="button" data-proj="${esc(k)}" aria-pressed="${filter.proj === k}"><b>${esc(projName(k))}</b><span>${lakh(P.billed)} billed · ${P.bal > 0.009 ? lakh(P.bal) + " to pay" : "all paid"}</span></button>`).join("")}</div>` : ""}
     ${shown.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.bal, 0))}</span></header>
       ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">${o.v.site ? `Site · by ${esc(o.v.site.by)}${o.v.site.photo && window.NIS_PHOTO ? ` · <button type="button" class="lnk" data-ph="${esc(o.v.site.photo)}">photo</button>` : ""} · ` : ""}Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
@@ -4943,7 +4945,7 @@ function openPay(filter = { proj: "", paid: false }) {
       return `<section class="adv"><header><b>Advances with vendors</b><span>${lakh(left)} not yet adjusted against bills</span></header>${A.sort((a, b) => advLeft(b) - advLeft(a)).map((a) => `<div class="adv-r ${advLeft(a) <= 0.009 ? "used" : ""}"><div><b>${esc(a.vendor.name)}</b><span>${fmtD(a.date)} · ${esc(a.mode || "")}${a.ref ? " · " + esc(a.ref) : ""} · ${esc(projName(a.contractId))}${a.note ? " · " + esc(a.note) : ""}</span></div><div class="adv-a"><b>${money(advLeft(a))}</b><span>${advLeft(a) <= 0.009 ? "fully adjusted" : `left of ${money(num(a.amount))}`}</span></div><button type="button" class="lnk" data-advdel="${esc(a.id)}" ${(a.used || []).length ? "disabled title='Already adjusted against a bill'" : ""}>Remove</button></div>`).join("")}</section>`; })()}
     ${done.length ? `<button type="button" class="btn" id="pShowPaid" style="width:100%;justify-content:center">${filter.paid ? "Hide paid bills" : `Show paid bills (${done.length})`}</button>` : ""}`);
   $("#pAdd").onclick = () => payForm();
-  $("#pPO").onclick = () => openPOs(); $("#pRates").onclick = openRates; if ($("#pSite")) $("#pSite").onclick = () => openSite();
+  $("#pPO").onclick = () => openPOs(); $("#pRates").onclick = openRates; $("#pVend").onclick = openVendors; $("#pTds").onclick = openTDS; if ($("#pSite")) $("#pSite").onclick = () => openSite();
   $("#pAdv").onclick = advForm;
   if ($("#pShowPaid")) $("#pShowPaid").onclick = () => openPay({ ...filter, paid: !filter.paid });
   $("#dBody").onclick = (e) => {
@@ -5018,12 +5020,14 @@ function payForm(v0, fromPO) {
 function payNow(v) {
   const bal = r2(num(v.amount) - paidOf(v));
   openDrawer("Pay " + v.vendor.name, `<div class="paychq"><div class="pc-l"><span>Pay to</span><b>${esc(v.vendor.name)}</b><em>Bill ${esc(v.no || "—")} · ${fmtD(v.date)} · ${esc(projName(v.contractId))}</em></div><div class="pc-r"><span>Left to pay</span><b>${money(bal)}</b></div></div>
-    <div class="grid2"><div class="fl"><label for="yA">Amount paid now (₹)</label><input class="inp" id="yA" inputmode="decimal" value="${bal}"></div><div class="fl"><label for="yD">Paid on</label><input class="inp" id="yD" type="date" value="${todayStr()}"></div>
+    <div class="grid2"><div class="fl"><label for="yA">Amount settled now (₹)</label><input class="inp" id="yA" inputmode="decimal" value="${bal}"></div><div class="fl"><label for="yD">Paid on</label><input class="inp" id="yD" type="date" value="${todayStr()}"></div>
     <div class="fl"><label for="yM">How</label><select class="inp" id="yM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="yR">UTR / cheque no.</label><input class="inp" id="yR"></div></div>
     ${(() => { const av = vendorAdvance(v.vendor.name).reduce((a, x) => a + advLeft(x), 0); return av > 0.009 ? `<button type="button" class="adv-use" id="yAdv"><b>Adjust from advance</b><span>${money(av)} paid to ${esc(v.vendor.name)} in advance</span></button>` : ""; })()}
+    ${tdsCard(v, bal)}
     <div class="msg" id="yMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="yGo">Record payment</button><button class="btn" type="button" id="yBack">Back</button></div>`);
   if ($("#yAdv")) $("#yAdv").onclick = () => { const av = vendorAdvance(v.vendor.name).reduce((a, x) => a + advLeft(x), 0); $("#yA").value = r2(Math.min(av, bal)); if (![...$("#yM").options].some((o) => o.value === ADJ)) $("#yM").add(new Option(ADJ, ADJ)); $("#yM").value = ADJ; $("#yR").value = "Advance"; $("#yAdv").classList.add("on"); };
   $("#yBack").onclick = () => openPay();
+  const tdsNow = tdsWire(v);
   let okAnyway = false, okCash = false;
   $("#yGo").onclick = async () => {
     const a = num($("#yA").value); if (!(a > 0)) return ($("#yMsg").textContent = "Enter the amount paid.");
@@ -5034,17 +5038,155 @@ function payNow(v) {
     if (isAdj) { const av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0); if (a > av + 0.009) return ($("#yMsg").textContent = `Only ${money(av)} of advance is left with ${v.vendor.name}.`); }
     if (k && !okAnyway && !isAdj) { const P = profitOf(k), after = P.cash - a;
       if (after < 0) { okAnyway = true; $("#yMsg").innerHTML = `<div class="paywarn"><b>${esc(k.title)} would go ${lakh(-after)} into your own pocket.</b><span>${esc(k.client.name || "The client")} has paid ${lakh(P.recd)}; vendors on this project would be paid ${lakh(P.paidOut + a)}.${owed().some((o) => o.b.contractId === k.id) ? " There are bills due from the client: chase those first." : " Bill the next stage before paying, if you can."}</span></div>`; $("#yGo").textContent = "Record anyway"; return; } }
-    const x = { id: uid(), amt: a, date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
+    const T = isAdj ? { tds: 0 } : tdsNow();
+    if (T.P && T.P.kind && (!tdsOf(v.vendor.name) || tdsOf(v.vendor.name).kind !== T.P.kind || (tdsOf(v.vendor.name).pan || "") !== (T.P.pan || ""))) { co.tdsV = { ...(co.tdsV || {}), [vKey(v.vendor.name)]: { kind: T.P.kind, pan: T.P.pan || "" } }; await saveCo(); }
+    const x = { id: uid(), amt: r2(a - num(T.tds)), date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
+    if (num(T.tds) > 0) Object.assign(x, { tds: T.tds, tdsKind: T.kind, tdsRate: T.rate, tdsBase: T.base, tdsCatchUp: T.catchUp || 0, tdsCatch: T.catchIds || [] }); else if (T.noTds) x.noTds = true;
     v.pays = [...(v.pays || []), x]; await savePay(v);
     if (x.mode === ADJ) await useAdvance(v, a, x.date);
     const left = r2(num(v.amount) - paidOf(v)), ph = String(v.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
-    const msg = `Dear ${v.vendor.name},\n\nWe have paid ${money(a)} against your bill ${v.no || ""} dated ${fmtD(v.date)}, by ${x.mode.toLowerCase()}${x.ref ? ` (ref. ${x.ref})` : ""} on ${fmtD(x.date)}.${left > 0.009 ? ` ${money(left)} remains on this bill.` : " This bill is now fully paid."}\n\nRegards,\nNayash Group`;
-    openDrawer("Payment recorded", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(v.vendor.name)}</span><b>${money(a)} paid</b><em>${left > 0.009 ? money(left) + " still to pay on this bill" : "This bill is fully paid"}</em></div></div>
+    const msg = `Dear ${v.vendor.name},\n\nWe have paid ${money(x.amt)} against your bill ${v.no || ""} dated ${fmtD(v.date)}, by ${x.mode.toLowerCase()}${x.ref ? ` (ref. ${x.ref})` : ""} on ${fmtD(x.date)}.${num(x.tds) > 0 ? ` TDS of ${money(num(x.tds))} (${x.tdsRate}%) has been deducted and will be deposited against your PAN.` : ""}${left > 0.009 ? ` ${money(left)} remains on this bill.` : " This bill is now fully paid."}\n\nRegards,\nNayash Group`;
+    openDrawer("Payment recorded", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(v.vendor.name)}</span><b>${money(x.amt)} paid</b><em>${num(x.tds) > 0 ? `+ ${money(num(x.tds))} TDS to deposit · ` : ""}${left > 0.009 ? money(left) + " still to pay on this bill" : "This bill is fully paid"}</em></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Tell ${esc(v.vendor.name.split(" ")[0])} on WhatsApp</a><button class="btn" type="button" id="yDone">Back to bills</button></div>`);
     $("#yDone").onclick = () => openPay();
   };
 }
 
+// ======================= TDS ON VENDOR PAYMENTS (Income-tax Act 2025, sec 393(1); old 194C / 194J) =======================
+const TDS_K = {
+  "c-ind": { label: "Contractor: individual / HUF", short: "Contractor 1%", old: "194C", rate: 1, single: 30000, agg: 100000 },
+  "c-firm": { label: "Contractor: firm / company", short: "Contractor 2%", old: "194C", rate: 2, single: 30000, agg: 100000 },
+  prof: { label: "Professional fees (architect, CA, consultant)", short: "Professional 10%", old: "194J", rate: 10, agg: 50000 },
+  tech: { label: "Technical services", short: "Technical 2%", old: "194J", rate: 2, agg: 50000 },
+  none: { label: "No TDS (material / goods supplier)", short: "No TDS", rate: 0 } };
+const vKey = (n) => String(n || "").trim().toLowerCase();
+const tdsOf = (name) => (co.tdsV || {})[vKey(name)] || null;
+const fyRange = (d) => { const f = fyOf(d); return [`20${f.slice(0, 2)}-04-01`, `20${f.slice(3)}-03-31`]; };
+const exGst = (v) => num(v.amount) > 0 ? Math.max(0, num(v.amount) - num(v.gst)) / num(v.amount) : 1;
+const tdsDue = (month) => { const [y, m] = month.split("-").map(Number); return m === 3 ? `${y}-04-30` : `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-07`; };
+function vendorPays(name) { const k = vKey(name); return vBills().filter((v) => vKey(v.vendor.name) === k).flatMap((v) => (v.pays || []).map((x) => ({ v, x }))); }
+function tdsCalc(v, gross, date, P = tdsOf(v.vendor.name)) {
+  if (!P || !P.kind || P.kind === "none") return { applies: false, unset: !P };
+  const K = TDS_K[P.kind], rate = P.pan ? K.rate : 20, [f0, f1] = fyRange(date), k = vKey(v.vendor.name);
+  const fyBills = vBills().filter((b) => vKey(b.vendor.name) === k && b.date >= f0 && b.date <= f1);
+  const agg = fyBills.reduce((a, b) => a + num(b.amount) - num(b.gst), 0) + (fyBills.some((b) => b.id === v.id) ? 0 : num(v.amount) - num(v.gst));
+  const billBase = num(v.amount) - num(v.gst), applies = (K.single && billBase > K.single) || agg > K.agg;
+  const base = r2(gross * exGst(v));
+  if (!applies) return { applies: false, K, rate, base, agg, why: K.single ? `Below ₹${(K.single / 1000).toFixed(0)}k on one bill and ₹${(K.agg / 100000).toFixed(0)} lakh in the year (${lakh(agg)} so far)` : `Below ₹${(K.agg / 1000).toFixed(0)}k in the year (${lakh(agg)} so far)` };
+  // once the year's total crosses the limit, earlier payments this year without TDS are caught up
+  const covered = new Set(vendorPays(v.vendor.name).flatMap(({ x }) => x.tdsCatch || []));
+  const earlier = vendorPays(v.vendor.name).filter(({ x }) => x.date >= f0 && x.date <= f1 && x.mode !== ADJ && !num(x.tds) && !x.noTds && !covered.has(x.id));
+  const catchBase = r2(earlier.reduce((a, { v: b, x }) => a + num(x.amt) * exGst(b), 0));
+  const tds = Math.round(base * rate / 100), catchUp = Math.round(catchBase * rate / 100);
+  return { applies: true, K, rate, base, tds, catchUp, catchBase, catchIds: earlier.map(({ x }) => x.id), total: tds + catchUp, noPan: !P.pan };
+}
+function tdsCard(v, bal) { // inside the Pay screen
+  const P = tdsOf(v.vendor.name), likely = ["Contractor / labour", "Consultant"].includes(v.cat) || (!["Material", "Furniture & fittings"].includes(v.cat) && num(v.amount) - num(v.gst) > 30000);
+  if (!P && !likely) return `<div id="vtBox"></div>`;
+  return `<div class="tds-card" id="vtBox"><div class="tds-h"><b>TDS</b><span id="vtLine"></span></div>
+    <label class="tds-on" id="vtOnL" hidden><input type="checkbox" id="vtOn" checked> Deduct TDS from this payment</label>
+    <div class="tds-net" id="vtNet" hidden></div>
+    <details class="tds-set" ${P ? "" : "open"}><summary>${P ? `${esc(TDS_K[P.kind]?.label || "")}${P.pan ? " · PAN " + esc(P.pan) : " · no PAN"}` : `Set TDS for ${esc(v.vendor.name)}`}</summary>
+      <div class="grid2"><div class="fl"><label for="vtK">Vendor type</label><select class="inp" id="vtK"><option value="">Choose…</option>${Object.entries(TDS_K).map(([k, K]) => `<option value="${k}" ${P?.kind === k ? "selected" : ""}>${esc(K.label)}</option>`).join("")}</select></div>
+      <div class="fl"><label for="vtP">Vendor PAN</label><input class="inp" id="vtP" maxlength="10" autocapitalize="characters" value="${esc(P?.pan || "")}" placeholder="ABCDE1234F"></div></div>
+      <em>Saved for every bill from ${esc(v.vendor.name)}. Without a PAN, TDS is 20%.</em></details></div>`;
+}
+function tdsWire(v) {
+  if (!$("#vtLine")) return () => ({ tds: 0 });
+  const prof = () => { const kind = $("#vtK").value, pan = $("#vtP").value.trim().toUpperCase(); return kind ? { kind, pan } : tdsOf(v.vendor.name); };
+  let last = { tds: 0 };
+  const upd = () => {
+    const gross = num($("#yA").value), adj = $("#yM").value === ADJ, P = prof(), c = !adj && gross > 0 ? tdsCalc(v, gross, $("#yD").value || todayStr(), P) : { applies: false };
+    const on = $("#vtOn").checked && c.applies;
+    $("#vtOnL").hidden = !c.applies; $("#vtNet").hidden = !c.applies;
+    $("#vtLine").innerHTML = adj ? "Not on an advance adjustment" : !P ? "Choose the vendor type below" : P.kind === "none" ? "No TDS for this vendor" : !c.applies ? esc(c.why || "") : `${c.rate}%${c.noPan ? " (no PAN)" : ""} on ${money(c.base)}${c.catchUp ? ` + ${money(c.catchUp)} on earlier payments this year` : ""} = <b>${money(c.total)}</b>`;
+    if (c.applies) $("#vtNet").innerHTML = on ? `<span>Pay ${esc(v.vendor.name)}</span><b>${money(r2(gross - c.total))}</b><em>${money(gross)} settles the bill: ${money(r2(gross - c.total))} to the vendor + ${money(c.total)} TDS you deposit by ${fmtD(tdsDue((($("#yD").value || todayStr())).slice(0, 7)))}</em>` : `<span>Pay ${esc(v.vendor.name)}</span><b>${money(gross)}</b><em>No TDS taken. Your CA may ask why.</em>`;
+    last = on ? { tds: c.total, kind: P.kind, rate: c.rate, base: c.base, catchIds: c.catchIds, catchUp: c.catchUp } : { tds: 0, noTds: c.applies };
+  };
+  ["#yA", "#yD", "#yM", "#vtK", "#vtP", "#vtOn"].forEach((s) => $(s) && ($(s).oninput = $(s).onchange = upd)); upd();
+  return () => { const P = prof(); return { ...last, P }; };
+}
+// TDS you owe the government, month by month
+function tdsMonths() {
+  const M = {}; vBills().forEach((v) => (v.pays || []).forEach((x) => { if (num(x.tds) > 0) { const m = x.date.slice(0, 7); (M[m] = M[m] || { m, ded: 0, dep: 0, rows: [] }).ded += num(x.tds); M[m].rows.push({ v, x }); } }));
+  (co.tdsDep || []).forEach((d) => { (M[d.month] = M[d.month] || { m: d.month, ded: 0, dep: 0, rows: [] }).dep += num(d.amt); });
+  return Object.values(M).map((o) => ({ ...o, ded: r2(o.ded), dep: r2(o.dep), left: r2(o.ded - o.dep), due: tdsDue(o.m) })).sort((a, b) => b.m.localeCompare(a.m));
+}
+const tdsPending = () => tdsMonths().filter((o) => o.left > 0.5);
+function openTDS() {
+  const Ms = tdsMonths(), pend = tdsPending(), tot = r2(pend.reduce((a, o) => a + o.left, 0)), next = pend.map((o) => o.due).sort()[0], t = todayStr();
+  const [f0, f1] = fyRange(t), names = {}; vBills().forEach((v) => (names[vKey(v.vendor.name)] = v.vendor.name)); advances().forEach((a) => (names[vKey(a.vendor.name)] = a.vendor.name));
+  const vrows = Object.entries(names).map(([k, n]) => { const P = tdsOf(n), ps = vendorPays(n).filter(({ x }) => x.date >= f0 && x.date <= f1 && x.mode !== ADJ);
+    return { k, n, P, paid: r2(ps.reduce((a, { x }) => a + num(x.amt) + num(x.tds), 0)), tds: r2(ps.reduce((a, { x }) => a + num(x.tds), 0)) }; }).sort((a, b) => b.paid - a.paid);
+  const mName = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  openDrawer("TDS on vendor payments", `<div class="dz-hd"><img src="${nayoPic("stamp-show")}" alt=""><div><span>TDS to deposit</span><b>${money(tot)}</b><em>${tot ? `Next due ${fmtD(next)}${next < t ? " · <strong style='color:#ff9a9e'>late</strong>" : ""}. Deposit on the income-tax portal with your TAN, then mark it here.` : "Nothing waiting. TDS you take from vendors shows up here."}</em></div></div>
+    ${Ms.length ? Ms.map((o) => { const late = o.left > 0.5 && o.due < t, days = late ? Math.round((new Date(t) - new Date(o.due)) / 864e5) : 0, intr = late ? Math.round(o.left * 0.015 * Math.ceil(days / 30)) : 0;
+      return `<section class="tds-m ${o.left <= 0.5 ? "done" : late ? "late" : ""}"><header><b>${mName(o.m)}</b><span class="tg">${o.left <= 0.5 ? "Deposited" : late ? `${days} days late` : `Due ${fmtD(o.due)}`}</span></header>
+        <div class="tds-n"><div><span>Deducted</span><b>${money(o.ded)}</b></div><div><span>Deposited</span><b>${money(o.dep)}</b></div><div><span>Left</span><b>${money(Math.max(0, o.left))}</b></div></div>
+        ${late ? `<p class="tds-w">Interest builds at 1.5% a month: about ${money(intr)} so far. Deposit it soon.</p>` : ""}
+        <div class="tds-rows">${o.rows.map(({ v, x }) => `<div><span>${fmtD(x.date)} · ${esc(v.vendor.name)} · bill ${esc(v.no || "—")}</span><em>${num(x.tdsRate) || ""}% on ${money(num(x.tdsBase))}${num(x.tdsCatchUp) ? " + catch-up" : ""}</em><b>${money(num(x.tds))}</b></div>`).join("")}</div>
+        ${(co.tdsDep || []).filter((d) => d.month === o.m).map((d) => `<div class="tds-dep">Deposited ${money(num(d.amt))} on ${fmtD(d.date)}${d.ref ? ` · challan ${esc(d.ref)}` : ""}<button type="button" class="lnk" data-tddel="${esc(d.id)}">Remove</button></div>`).join("")}
+        ${o.left > 0.5 ? `<div class="tds-dform" data-m="${o.m}"><div class="grid2"><div class="fl"><label>Amount deposited</label><input class="inp" inputmode="decimal" data-da value="${o.left}"></div><div class="fl"><label>Deposited on</label><input class="inp" type="date" data-dd value="${t}"></div></div><div class="fl"><label>Challan / CIN</label><input class="inp" data-dr placeholder="From the challan receipt"></div><button type="button" class="btn red" data-dep="${o.m}">Mark deposited</button></div>` : ""}</section>`; }).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>No TDS taken yet. Set each contractor's type once (on the Pay screen or below), and the app works out TDS on every payment.</div></div>`}
+    <section class="tds-v"><header><b>Vendors this year (${fyOf(t)})</b><span>Set each vendor's type and PAN once</span></header>
+      ${vrows.length ? vrows.map((r) => `<div class="tds-vr ${r.P && r.P.kind !== "none" && !r.P.pan ? "nopan" : ""}"><div><b>${esc(r.n)}</b><span>${money(r.paid)} paid · ${money(r.tds)} TDS${r.P && r.P.kind !== "none" && !r.P.pan ? " · <strong>no PAN: 20% applies</strong>" : ""}</span></div>
+        <select class="inp" data-vk="${esc(r.k)}" aria-label="TDS type for ${esc(r.n)}"><option value="">Not set</option>${Object.entries(TDS_K).map(([k, K]) => `<option value="${k}" ${r.P?.kind === k ? "selected" : ""}>${esc(K.short)}</option>`).join("")}</select>
+        <input class="inp" data-vp="${esc(r.k)}" maxlength="10" placeholder="PAN" value="${esc(r.P?.pan || "")}" aria-label="PAN of ${esc(r.n)}"></div>`).join("") : `<p class="pf-n">No vendors yet.</p>`}
+      <p class="tds-foot">Rates under the Income-tax Act 2025, sec 393(1): contractors 1% (individual/HUF) or 2%, once a bill passes ₹30,000 or the year passes ₹1 lakh; professional fees 10% and technical services 2% once the year passes ₹50,000; 20% without PAN. Your CA files the quarterly TDS return from this list.</p></section>`);
+  const saveV = async (k) => { const kind = document.querySelector(`[data-vk="${CSS.escape(k)}"]`).value, pan = document.querySelector(`[data-vp="${CSS.escape(k)}"]`).value.trim().toUpperCase(); co.tdsV = { ...(co.tdsV || {}) }; if (kind) co.tdsV[k] = { kind, pan }; else delete co.tdsV[k]; await saveCo(); };
+  document.querySelectorAll("[data-vk],[data-vp]").forEach((el) => (el.onchange = () => saveV(el.dataset.vk || el.dataset.vp).then(() => say("Vendor TDS saved."))));
+  $("#dBody").onclick = async (e) => {
+    const d = e.target.closest("[data-dep]"); if (d) { const f = d.closest(".tds-dform"), amt = num(f.querySelector("[data-da]").value); if (!(amt > 0)) return say("Enter the amount deposited.");
+      co.tdsDep = [...(co.tdsDep || []), { id: "t" + Date.now().toString(36), month: d.dataset.dep, amt, date: f.querySelector("[data-dd]").value || todayStr(), ref: f.querySelector("[data-dr]").value.trim() }]; await saveCo(); say("TDS deposit saved."); return openTDS(); }
+    const x = e.target.closest("[data-tddel]"); if (x) { if (x.dataset.armed !== "1") { x.dataset.armed = "1"; x.textContent = "Tap again"; return; } co.tdsDep = (co.tdsDep || []).filter((q) => q.id !== x.dataset.tddel); await saveCo(); return openTDS(); }
+  };
+}
+// ======================= VENDOR STATEMENT: one page per vendor, to agree the balance =======================
+function vendorNames() { const N = {}; vBills().forEach((v) => (N[vKey(v.vendor.name)] = v.vendor)); advances().forEach((a) => (N[vKey(a.vendor.name)] = N[vKey(a.vendor.name)] || a.vendor)); Object.values(pos).filter((p) => p.status !== "cancelled").forEach((p) => (N[vKey(p.vendor.name)] = N[vKey(p.vendor.name)] || p.vendor)); return N; }
+function vLedger(name) {
+  const k = vKey(name), E = [];
+  vBills().filter((v) => vKey(v.vendor.name) === k).forEach((v) => { E.push({ d: v.date, t: `Bill ${v.no || "—"}${v.contractId ? " · " + projName(v.contractId) : ""}`, cr: num(v.amount) });
+    (v.pays || []).filter((x) => x.mode !== ADJ).forEach((x) => { E.push({ d: x.date, t: `Paid · ${x.mode}${x.ref ? " · " + x.ref : ""} · against bill ${v.no || "—"}`, dr: num(x.amt) }); if (num(x.tds) > 0) E.push({ d: x.date, t: `TDS deducted ${num(x.tdsRate) || ""}% · against bill ${v.no || "—"}`, dr: num(x.tds) }); }); });
+  advances().filter((a) => vKey(a.vendor.name) === k).forEach((a) => E.push({ d: a.date, t: `Advance paid · ${a.mode || ""}${a.ref ? " · " + a.ref : ""}${a.contractId ? " · " + projName(a.contractId) : ""}`, dr: num(a.amount) }));
+  return E.sort((a, b) => a.d.localeCompare(b.d) || (b.cr ? 1 : 0) - (a.cr ? 1 : 0));
+}
+function stmtPaper(name, from, to) {
+  const V = vendorNames()[vKey(name)] || { name }, all = vLedger(name), open = r2(all.filter((e) => e.d < from).reduce((a, e) => a + num(e.cr) - num(e.dr), 0)), rows = all.filter((e) => e.d >= from && e.d <= to);
+  let bal = open; const R = rows.map((e) => { bal = r2(bal + num(e.cr) - num(e.dr)); return { ...e, bal }; });
+  const close = bal, crT = r2(rows.reduce((a, e) => a + num(e.cr), 0)), drT = r2(rows.reduce((a, e) => a + num(e.dr), 0));
+  const P = Object.values(pos).filter((p) => vKey(p.vendor.name) === vKey(name) && !["draft", "cancelled"].includes(p.status) && !p.closed);
+  const bw = (b) => b > 0.009 ? `${inr(b, 2)} <small>payable</small>` : b < -0.009 ? `${inr(-b, 2)} <small>advance</small>` : "Nil";
+  return { close, html: `<div class="po-paper st-paper">${wmHtml()}<header><img src="${window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png")}" alt="Nayash Group"><div><h1>Statement of Account</h1><b>${esc(V.name)}</b><span>${fmtD(from)} to ${fmtD(to)}</span></div></header>
+    <div class="po-2"><div><i>From</i><b>${esc(co.name)}</b><span>${esc(co.addr)}</span>${co.gstin ? `<span>GSTIN ${esc(co.gstin)}</span>` : ""}</div><div><i>Vendor</i><b>${esc(V.name)}</b>${V.gstin ? `<span>GSTIN ${esc(V.gstin)}</span>` : ""}${tdsOf(V.name)?.pan ? `<span>PAN ${esc(tdsOf(V.name).pan)}</span>` : ""}</div>
+      <div><i>Balance on ${fmtD(to)}</i><b class="st-b ${close < -0.009 ? "adv" : ""}">${close > 0.009 ? inr(close, 2) : close < -0.009 ? inr(-close, 2) : "Nil"}</b><span>${close > 0.009 ? "payable by Nayash Group" : close < -0.009 ? "advance with the vendor" : "fully settled"}</span></div></div>
+    <table><thead><tr><th>Date</th><th>Particulars</th><th>Bills</th><th>Paid</th><th>Balance</th></tr></thead><tbody>
+      <tr class="st-o"><td>${fmtD(from)}</td><td>Opening balance</td><td></td><td></td><td>${bw(open)}</td></tr>
+      ${R.map((e) => `<tr><td>${fmtD(e.d)}</td><td>${esc(e.t)}</td><td>${e.cr ? inr(e.cr, 2) : ""}</td><td>${e.dr ? inr(e.dr, 2) : ""}</td><td>${bw(e.bal)}</td></tr>`).join("") || `<tr><td></td><td>No entries in this period</td><td></td><td></td><td></td></tr>`}
+      <tr class="st-t"><td></td><td>Total for the period</td><td>${inr(crT, 2)}</td><td>${inr(drT, 2)}</td><td>${bw(close)}</td></tr></tbody></table>
+    ${P.length ? `<div class="st-po"><i>Open purchase orders</i>${P.map((p) => { const D = poDel(p); return `<div><span>${esc(p.no)} · ${fmtD(p.date)}</span><span>${money(poTotal(p).total)} ordered · ${money(poBilled(p))} billed${D.st !== "none" ? ` · ${Math.round(D.pct)}% delivered` : ""}</span></div>`; }).join("")}</div>` : ""}
+    <div class="po-f"><div><i>Please confirm</i><p>Please check this against your books and confirm the balance, or tell us about any difference within 7 days.${rows.some((e) => /^TDS/.test(e.t)) ? " TDS shown is deposited against your PAN and appears in your Form 26AS / AIS." : ""}</p></div><div class="po-sg">${signMarks({})}${stampOn({}) ? "" : `<span>For ${esc(co.name)}<br>Authorised signatory</span>`}<em class="cg">${cgNote({})}</em></div></div></div>` };
+}
+function openVendors() {
+  const N = vendorNames(), [f0] = fyRange(todayStr());
+  const rows = Object.values(N).map((V) => { const L = vLedger(V.name), bal = r2(L.reduce((a, e) => a + num(e.cr) - num(e.dr), 0)), yr = r2(L.filter((e) => e.d >= f0).reduce((a, e) => a + num(e.cr), 0)); return { V, bal, yr, n: L.length }; }).sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal) || b.yr - a.yr);
+  openDrawer("Vendors", `<div class="dz-hd"><img src="${nayoPic("point")}" alt=""><div><span>Balance with vendors</span><b>${money(r2(rows.reduce((a, r) => a + Math.max(0, r.bal), 0)))}</b><em>Tap a vendor for their statement of account, to send and agree the balance.</em></div></div>
+    ${rows.length ? rows.map((r) => `<button type="button" class="vd-r" data-vst="${esc(r.V.name)}"><div><b>${esc(r.V.name)}</b><span>${lakh(r.yr)} billed this year${tdsOf(r.V.name) ? " · " + esc(TDS_K[tdsOf(r.V.name).kind]?.short || "") : ""}</span></div><div class="vd-b ${r.bal < -0.009 ? "adv" : r.bal <= 0.009 ? "nil" : ""}"><b>${r.bal > 0.009 ? money(r.bal) : r.bal < -0.009 ? money(-r.bal) : "Settled"}</b><span>${r.bal > 0.009 ? "you owe" : r.bal < -0.009 ? "advance with them" : ""}</span></div></button>`).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>No vendors yet. They appear here once you add a bill, an advance or a PO.</div></div>`}`);
+  $("#dBody").onclick = (e) => { const b = e.target.closest("[data-vst]"); if (b) vendorStmt(b.dataset.vst); };
+}
+function vendorStmt(name, scope = "fy") {
+  const t = todayStr(), [f0] = fyRange(t), L = vLedger(name), from = scope === "fy" ? f0 : (L[0]?.d || t) < f0 ? (L[0]?.d || t) : f0, S = stmtPaper(name, from, t);
+  const V = vendorNames()[vKey(name)] || { name }, ph = String(V.phone || Object.values(pos).find((p) => vKey(p.vendor.name) === vKey(name) && p.vendor.phone)?.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
+  const msg = `Dear ${name},\n\nPlease find our statement of account from ${fmtD(from)} to ${fmtD(t)}. ${S.close > 0.009 ? `As per our books, ${money(S.close)} is payable to you.` : S.close < -0.009 ? `As per our books, ${money(-S.close)} of our advance is with you.` : "As per our books, the account is fully settled."}\n\nPlease confirm the balance, or let us know of any difference.\n\nRegards,\nAccounts, ${co.name}`;
+  openDrawer(`Statement · ${name}`, `<div class="seg" role="radiogroup" style="margin-bottom:12px"><button type="button" data-sc="fy" aria-pressed="${scope === "fy"}">This year (${fyOf(t)})</button><button type="button" data-sc="all" aria-pressed="${scope === "all"}">All time</button></div>
+    <div class="po-prev">${S.html}</div><div class="msg" id="stM"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn wa" type="button" id="stSend">Send statement</button><button class="btn" type="button" id="stBack">All vendors</button></div>`);
+  const pv = $(".po-prev"); if (pv) pv.style.setProperty("--z", (pv.clientWidth / 794).toFixed(3));
+  document.querySelectorAll("[data-sc]").forEach((b) => (b.onclick = () => vendorStmt(name, b.dataset.sc)));
+  $("#stBack").onclick = openVendors;
+  $("#stSend").onclick = async () => { $("#stM").textContent = "Making the PDF…"; try { const f = { name: `Statement of Account ${name} ${fmtD(t)}`.replace(/[\/\\:*?"<>|]+/g, "-") + ".pdf", blob: await a4Pdf(S.html) }, r = await shareFile(f, msg, "application/pdf");
+      $("#stM").innerHTML = r === "saved" ? `PDF saved. <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Open WhatsApp</a> and attach it.` : r === "shared" ? "Sent." : ""; } catch (e) { pdfErr(e); $("#stM").textContent = ""; } };
+}
 
 // --- profit per project: billed work against vendor costs, and where the cash stands ---
 function profitOf(k) {
@@ -5113,6 +5255,7 @@ function forecast(days) {
   toPay().map((o) => { const n = o.v.vendor.name.toLowerCase(), use = Math.min(advPool[n] || 0, o.bal); advPool[n] = (advPool[n] || 0) - use; return { ...o, bal: r2(o.bal - use) }; }).filter((o) => o.bal > 0.009).forEach((o) => put("out", o.v.due, { amt: o.bal, label: `${o.v.vendor.name} · bill ${o.v.no || "—"}`, late: o.days > 0 ? o.days : 0 }));
   (co.fixed || []).forEach((f) => { if (!(num(f.amt) > 0)) return; for (let i = 0; i < 4; i++) { const m = new Date(t0.getFullYear(), t0.getMonth() + i, 1), dd = Math.min(Math.max(1, num(f.day) || 1), new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), due = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; if (due >= today && due <= end) put("out", due, { amt: num(f.amt), label: `${f.name} (monthly)`, fixed: true }); } });
   gstDueList(today, end).forEach((g) => put("out", g.due, { amt: g.amt, label: `GST for ${g.label}${g.part ? " so far" : ""}`, gst: true, note: `${inr(g.outG, 0)} on sales − ${inr(g.itc, 0)} on purchases` }));
+  tdsPending().forEach((o) => put("out", o.due, { amt: o.left, label: `TDS deducted in ${new Date(o.m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long" })}`, late: o.due < today ? Math.round((t0 - new Date(o.due + "T12:00:00")) / 864e5) : 0 }));
   let run = num(co.cashNow);
   W.forEach((w) => { run += w.inn - w.out; w.run = run; });
   return W;
@@ -5527,13 +5670,15 @@ function caPack(m) {
   const AD = advances().filter((a) => inP(a.date));
   const TD = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft" && inP(b.date) && calc(b).tds > 0);
   const SE = vBills().filter((v) => v.site && inP(v.date));
+  const VT = vBills().flatMap((v) => (v.pays || []).filter((x) => inP(x.date) && num(x.tds) > 0).map((x) => ({ v, x }))).sort((a, b) => a.x.date.localeCompare(b.x.date)), DP = (co.tdsDep || []).filter((d) => inP(d.date));
   const OW = owed(), TP = toPay();
   const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
   sheets[0].rows.unshift(["Nayash Group: monthly pack for the CA", m.label], ["Made on", fmtD(todayStr())], []);
-  sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum(TD.map((b) => calc(b).tds))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
+  sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum(TD.map((b) => calc(b).tds))], ["TDS deducted from vendors", sum(VT.map((o) => num(o.x.tds)))], ["TDS deposited", sum(DP.map((d) => num(d.amt)))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
   sheets.push(
     { name: "Receipts", w: [14, 18, 26, 26, 20, 16, 20, 14, 14], rows: [["Date", "Receipt no.", "Client", "Project", "Against bill", "Mode", "UTR / ref", "Amount", "Kept as advance"], ...R.map((r) => { const b = book[r.forDoc] || r; return [fmtD(r.paidOn || r.date), r.no, b.client.name || "", b.project || "", book[r.forDoc]?.no || "", isCash(r) ? "Cash" : r.mode || "Bank", r.paidRef || "", calc(r).total, num(r.excess) || ""]; })] },
     { name: "Vendor payments", w: [14, 26, 20, 16, 24, 18, 14, 18, 14], rows: [["Date", "Vendor", "Vendor GSTIN", "Bill no.", "Project", "Category", "Mode", "UTR / ref", "Amount"], ...VP.map(({ v, x }) => [fmtD(x.date), v.vendor.name, v.vendor.gstin || "", v.no || "", projName(v.contractId), v.cat || "", x.mode, x.ref || "", num(x.amt)]), ...AD.map((a) => [fmtD(a.date), a.vendor.name, a.vendor.gstin || "", "Advance", projName(a.contractId), "", a.mode || "", a.ref || "", num(a.amount)])] },
+    { name: "TDS from vendors", w: [14, 26, 14, 26, 14, 16, 14, 8, 14], rows: [["Date", "Vendor", "PAN", "Type", "Bill no.", "Paid to vendor", "TDS base", "Rate %", "TDS"], ...VT.map(({ v, x }) => [fmtD(x.date), v.vendor.name, tdsOf(v.vendor.name)?.pan || "NO PAN", TDS_K[x.tdsKind]?.label || "", v.no || "", num(x.amt), num(x.tdsBase), num(x.tdsRate), num(x.tds)]), [], ["TDS deposits"], ["Date", "For month", "Challan / CIN", "Amount"], ...DP.map((d) => [fmtD(d.date), d.month, d.ref || "", num(d.amt)])] },
     { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds])] },
     { name: "Site expenses", w: [14, 18, 26, 20, 24, 10, 14, 40], rows: [["Date", "Logged by", "Project", "Category", "Paid to", "Mode", "Amount", "Note"], ...SE.map((v) => [fmtD(v.date), v.site.by, projName(v.contractId), v.cat, v.vendor.name, v.pays?.[0]?.mode || "Cash", num(v.amount), v.note || ""])] },
     { name: "To collect (today)", w: [20, 14, 14, 26, 26, 14, 10], rows: [["Bill", "Date", "Due", "Client", "Project", "Amount due", "Days late"], ...OW.map((o) => [o.b.no, fmtD(o.b.date), o.b.due ? fmtD(o.b.due) : "", o.b.client.name || "", o.b.project || "", r2(o.amt), Math.max(0, o.days)])] },
@@ -6025,6 +6170,26 @@ body.client{background:var(--bg)}
 .stampblk .ink{position:absolute!important;left:22%!important;right:auto!important;top:24%!important;bottom:auto!important;height:50%!important;max-height:none!important;max-width:62%!important;width:auto;object-fit:contain;object-position:center;z-index:1}
 .stampblk.mini{width:190px;margin:0}
 .po-sg .stampblk{margin-top:0}
+.tds-card{margin:12px 0;border:1px solid var(--line,#d9cfc4);background:#fff;padding:12px 14px;box-shadow:inset 3px 0 0 #b8893b}
+.tds-h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tds-h>b{font-size:11px;letter-spacing:2.5px;color:#b8893b}.tds-h span{font-size:13px;color:var(--char);min-width:0}
+.tds-on{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--char)}
+.tds-net{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0 0;padding:10px 12px;background:var(--char);color:#fff}.tds-net span{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#e8b4b6}.tds-net b{font-size:18px;font-weight:600;grid-row:span 2;align-self:center}.tds-net em{font-style:normal;font-size:11.5px;color:#cfc6be;line-height:1.4}
+.tds-set{margin:10px 0 0}.tds-set summary{cursor:pointer;font-size:12.5px;color:var(--red);font-weight:600}.tds-set em{display:block;font-style:normal;font-size:11.5px;color:#8a7f75;margin-top:4px}
+.tds-m{margin:0 0 12px;border:1px solid var(--line,#d9cfc4);background:#fff}.tds-m header{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px dashed var(--line,#d9cfc4)}
+.tds-m header b{font-size:15px;color:var(--char)}.tds-m .tg{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#b8893b;white-space:nowrap}
+.tds-m.late .tg{color:var(--red)}.tds-m.done .tg{color:#2e7d4f}.tds-m.late{box-shadow:inset 3px 0 0 var(--red)}
+.tds-n{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 14px;gap:8px}.tds-n span{display:block;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#8a7f75}.tds-n b{font-size:15px;font-weight:600;color:var(--char);font-variant-numeric:tabular-nums}
+.tds-w{margin:0 14px 8px;font-size:12px;color:var(--red)}
+.tds-rows{padding:0 14px 8px}.tds-rows div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid #f1ebe5;font-size:12px}.tds-rows span{min-width:0;color:var(--char)}.tds-rows em{font-style:normal;color:#8a7f75;grid-row:2}.tds-rows b{grid-row:span 2;align-self:center;font-variant-numeric:tabular-nums}
+.tds-dep{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 14px 8px;padding:8px 10px;background:#eef6f0;color:#2e7d4f;font-size:12px}
+.tds-dform{padding:8px 14px 14px;border-top:1px dashed var(--line,#d9cfc4)}.tds-dform .btn{margin-top:6px}
+.tds-v{margin:16px 0;border-top:2px solid var(--char);padding-top:10px}.tds-v header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.tds-v header b{font-size:14px;color:var(--char)}.tds-v header span{font-size:12px;color:#8a7f75}
+.tds-vr{display:grid;grid-template-columns:1fr 150px 120px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#d9cfc4)}.tds-vr b{display:block;font-size:13.5px;color:var(--char)}.tds-vr span{font-size:11.5px;color:#8a7f75}.tds-vr strong{color:var(--red)}.tds-vr .inp{margin:0;min-width:0}
+@media (max-width:560px){.tds-vr{grid-template-columns:1fr 1fr}.tds-vr>div{grid-column:1/-1}}
+.tds-foot{font-size:11.5px;color:#8a7f75;line-height:1.5;margin:12px 0 0}
+.vd-r{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;background:#fff;border:1px solid var(--line,#d9cfc4);font:inherit;cursor:pointer}
+.vd-r b{display:block;font-size:14px;color:var(--char)}.vd-r span{font-size:12px;color:#8a7f75}.vd-r>div:first-child{min-width:0}
+.vd-b{text-align:right;flex:none}.vd-b b{color:var(--red);font-variant-numeric:tabular-nums}.vd-b.adv b{color:#b8893b}.vd-b.nil b{color:#2e7d4f}
 .dz-hd.pay{flex-wrap:wrap}.dz-hd.pay .btn{margin-left:auto}
 /* To pay: actions sit in a tidy grid under the total, never clipped on a folded or narrow phone */
 .dz-hd.pay>div:nth-child(2){flex:1;min-width:0}
