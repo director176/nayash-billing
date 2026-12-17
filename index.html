@@ -340,7 +340,7 @@ select.f{appearance:none;cursor:pointer}
 .po-paper table{width:100%;border-collapse:collapse}.po-paper th{text-align:left;font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;background:#1d1a18;color:#fff;padding:8px}.po-paper td{padding:9px 8px;border-bottom:1px solid #e6dfd8}.po-paper td:nth-child(n+3),.po-paper th:nth-child(n+3){text-align:right}
 .po-t{margin:14px 0 0 auto;width:300px}.po-t div{display:flex;justify-content:space-between;padding:5px 0}.po-t .g{border-top:2px solid #1d1a18;margin-top:4px;padding-top:8px;font-size:15px}.po-t .g b{color:#c9252c}
 .po-f{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:30px;align-items:end}.po-f p{margin:0;color:#5d544e;line-height:1.6}
-.po-sg{position:relative;text-align:right;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end}.po-sg .seal{position:absolute;right:110px;bottom:20px;width:96px;opacity:.9}.po-sg .ink{max-height:60px;max-width:180px}.po-sg span{border-top:1px solid #1d1a18;padding-top:6px;font-weight:600}.po-sg .cg{font-size:9px;font-style:italic;color:#8a817a;margin-top:6px}
+.po-sg{position:relative;text-align:right;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end}.po-sg .seal{position:absolute;right:150px;bottom:40px;width:92px;opacity:.9}.po-sg .ink{max-height:60px;max-width:180px}.po-sg span{border-top:1px solid #1d1a18;padding-top:6px;font-weight:600}.po-sg .cg{font-size:9px;font-style:italic;color:#8a817a;margin-top:6px}
 /* ===== site pass (supervisor's phone) ===== */
 body.site #portal{display:none!important}
 #sitepass{min-height:100vh;background:var(--bg)}
@@ -3453,7 +3453,7 @@ const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = Ob
 const WRAP = /^(no|project|ref|client\.name|client\.gstin|client\.phone)$/;
 const F = (k, v, ph, extra = "") => WRAP.test(k) ? `<textarea class="f one" data-k="${k}" rows="1" placeholder="${esc(ph)}" ${extra.replace(/list="[^"]*"/, "")}>${esc(v)}</textarea>` : `<input class="f" data-k="${k}" value="${esc(v)}" placeholder="${esc(ph)}" ${extra}>`;
 const TA = (k, v, ph, rows = 2) => `<textarea class="f" data-k="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
-const WM_SRC = () => window.IMG?.logo || "img/" + "logo.png";
+const WM_SRC = () => window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png");
 const wmHtml = () => `<div class="wm" aria-hidden="true"><img src="${WM_SRC()}" alt=""></div>`;
 let wmPage = null; // one faint, tilted logo drawn on a transparent A4 sheet, laid over every PDF page
 function wmSheet() {
@@ -3951,7 +3951,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawe
 // ======================= PURCHASE ORDERS: agree the price before buying, then check the bill against it =======================
 let pos = LS.get("ng.pos", {});
 const poLines = (po) => (po.items || []).map((it) => ({ ...it, amt: r2(num(it.q) * num(it.r)) }));
-const poTotal = (po) => { const sub = r2(poLines(po).reduce((a, l) => a + l.amt, 0)), gst = r2(sub * num(po.g ?? 18) / 100); return { sub, gst, total: r2(sub + gst) }; };
+const poTotal = (po) => { const gross = r2(poLines(po).reduce((a, l) => a + l.amt, 0)), disc = Math.min(gross, Math.max(0, num(po.disc))), amt = r2(gross - disc), g = num(po.g ?? 18);
+  if (po.incl) { const sub = r2(amt / (1 + g / 100)); return { gross, disc, sub, gst: r2(amt - sub), total: amt }; } // rates already include GST: back it out
+  const gst = r2(amt * g / 100); return { gross, disc, sub: amt, gst, total: r2(amt + gst) }; };
 const poBills = (po) => vBills().filter((v) => v.poId === po.id);
 const poBilled = (po) => r2(poBills(po).reduce((a, v) => a + num(v.amount), 0));
 const poState = (po) => po.status === "cancelled" ? "cancelled" : po.status === "draft" ? "draft" : po.closed || poBilled(po) >= poTotal(po).total * 0.99 ? "closed" : poBills(po).length ? "part" : "open";
@@ -3963,7 +3965,7 @@ function poCheck(v, po) { // what in this bill goes past the PO
   const out = [], g = num(po.g ?? 18), byK = {}; poLines(po).forEach((l) => (byK[itemKey(l.n)] = l));
   const prior = poBills(po).filter((x) => x.id !== v.id), used = {}; prior.forEach((x) => (x.items || []).forEach((it) => { const k = itemKey(it.n); used[k] = (used[k] || 0) + num(it.q); }));
   (v.items || []).forEach((it) => { const l = byK[itemKey(it.n)]; if (!l) { out.push(`${it.n} isn't on the PO`); return; }
-    const r = num(it.r), pr = num(l.r), withG = pr * (1 + g / 100);
+    const r = num(it.r), pr = num(l.r), withG = po.incl ? pr : pr * (1 + g / 100);
     if (r > pr * 1.01 && Math.abs(r - withG) > withG * 0.01) out.push(`${it.n} at ₹${r.toLocaleString("en-IN")} against ₹${pr.toLocaleString("en-IN")} on the PO`);
     const q = (used[itemKey(it.n)] || 0) + num(it.q); if (num(l.q) && q > num(l.q) * 1.001) out.push(`${it.n}: ${q} ${it.u || l.u || ""} billed against ${l.q} ordered`); });
   const T = poTotal(po).total, tot = r2(prior.reduce((a, x) => a + num(x.amount), 0) + num(v.amount));
@@ -3972,12 +3974,12 @@ function poCheck(v, po) { // what in this bill goes past the PO
 }
 function poPaper(po) {
   const T = poTotal(po), k = contracts[po.contractId];
-  return `<div class="po-paper">${wmHtml()}<header><img src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><div><h1>Purchase Order</h1><b>${esc(po.no)}</b><span>${fmtD(po.date)}</span></div></header>
+  return `<div class="po-paper">${wmHtml()}<header><img src="${window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png")}" alt="Nayash Group"><div><h1>Purchase Order</h1><b>${esc(po.no)}</b><span>${fmtD(po.date)}</span></div></header>
     <div class="po-2"><div><i>From</i><b>${esc(co.name)}</b><span>${esc(co.addr)}</span>${co.gstin ? `<span>GSTIN ${esc(co.gstin)}</span>` : ""}<span>${esc(co.phone)}${co.email ? " · " + esc(co.email) : ""}</span></div>
       <div><i>To</i><b>${esc(po.vendor.name)}</b>${po.vendor.gstin ? `<span>GSTIN ${esc(po.vendor.gstin)}</span>` : ""}${po.vendor.phone ? `<span>${esc(po.vendor.phone)}</span>` : ""}</div>
       <div><i>Deliver to</i><b>${esc(k?.title || "Nayash Group office")}</b>${po.site ? `<span>${esc(po.site)}</span>` : ""}${po.need ? `<span>By ${fmtD(po.need)}</span>` : ""}</div></div>
-    <table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${poLines(po).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.n)}</td><td>${esc(l.q)}</td><td>${esc(l.u || "")}</td><td>${inr(num(l.r), 2)}</td><td>${inr(l.amt, 2)}</td></tr>`).join("")}</tbody></table>
-    <div class="po-t"><div><span>Total before GST</span><b>${inr(T.sub, 2)}</b></div><div><span>GST ${num(po.g ?? 18)}%</span><b>${inr(T.gst, 2)}</b></div><div class="g"><span>PO value</span><b>${inr(T.total, 2)}</b></div></div>
+    <table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Rate${po.incl ? " incl. GST" : ""}</th><th>Amount</th></tr></thead><tbody>${poLines(po).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.n)}</td><td>${esc(l.q)}</td><td>${esc(l.u || "")}</td><td>${inr(num(l.r), 2)}</td><td>${inr(l.amt, 2)}</td></tr>`).join("")}</tbody></table>
+    <div class="po-t">${T.disc ? `<div><span>Items total</span><b>${inr(T.gross, 2)}</b></div><div><span>Less discount</span><b>− ${inr(T.disc, 2)}</b></div>` : ""}${po.incl ? `<div><span>${T.disc ? "Agreed value" : "Total of items"} (GST included)</span><b>${inr(T.total, 2)}</b></div><div><span>Taxable value</span><b>${inr(T.sub, 2)}</b></div><div><span>GST ${num(po.g ?? 18)}% included</span><b>${inr(T.gst, 2)}</b></div>` : `<div><span>Total before GST</span><b>${inr(T.sub, 2)}</b></div><div><span>GST ${num(po.g ?? 18)}%</span><b>${inr(T.gst, 2)}</b></div>`}<div class="g"><span>PO value</span><b>${inr(T.total, 2)}</b></div></div>
     <div class="po-f"><div><i>Terms</i><p>${esc(po.terms || "").replace(/\n/g, "<br>")}</p></div><div class="po-sg">${signMarks({})}<span>For ${esc(co.name)}<br>Authorised signatory</span><em class="cg">${cgNote({})}</em></div></div></div>`;
 }
 async function poPdf(po) {
@@ -4042,10 +4044,12 @@ function poForm(p0) {
     ${f("oS", "Site address (optional)", po.site, "Flat 1402, Tamara Uprise, Rahatani", "text", 1)}
     ${f("oD", "PO date", po.date, "", "date")}${f("oN", "Needed by", po.need, "", "date")}
     <div class="fl"><label for="oC">Category</label><select class="inp" id="oC">${CATS.map((c) => `<option ${c === po.cat ? "selected" : ""}>${c}</option>`).join("")}</select></div>
-    <div class="fl"><label for="oGs">GST</label><select class="inp" id="oGs">${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${g === num(po.g ?? 18) ? "selected" : ""}>${g}%</option>`).join("")}</select></div></div>
-    <div class="it-h"><b>Items</b><span>Rates before GST. Your rate book shows what you paid last time.</span></div>
+    <div class="fl"><label for="oGs">GST</label><select class="inp" id="oGs">${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${g === num(po.g ?? 18) ? "selected" : ""}>${g}%</option>`).join("")}</select></div>
+    <div class="fl" style="grid-column:1/-1"><label>The rates you type are</label><div class="po-incl" role="radiogroup" aria-label="Rates are before or including GST"><button type="button" role="radio" data-incl="0" aria-checked="${!po.incl}"><b>Before GST</b><span>GST is added on top</span></button><button type="button" role="radio" data-incl="1" aria-checked="${!!po.incl}"><b>Including GST</b><span>As on the vendor's quote</span></button></div></div></div>
+    <div class="it-h"><b>Items</b><span id="oHint">${po.incl ? "Rates including GST, exactly as quoted." : "Rates before GST."} Your rate book shows what you paid last time.</span></div>
     <div id="oItems">${(po.items.length ? po.items : [{ n: "", q: "", u: "", r: "" }]).map((it) => itemRow(it, po.id)).join("")}</div>
     <button type="button" class="btn" id="oItAdd">+ Item</button>
+    <div class="fl" style="max-width:260px"><label for="oDs">Less discount / round-off (₹, optional)</label><input class="inp" id="oDs" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(po.disc || "")}" placeholder="0"></div>
     <div class="po-live" id="oTot"></div>
     <div class="fl"><label for="oT">Terms</label><textarea class="inp" id="oT" rows="3">${esc(po.terms)}</textarea></div></div>
     <div class="msg" id="oMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="oIssue">Save & issue</button><button class="btn" type="button" id="oDraft">Save as draft</button><button class="btn" type="button" id="oBack">Back</button></div>`);
@@ -4053,15 +4057,16 @@ function poForm(p0) {
   $("#oV").onchange = () => { const k = vendors[$("#oV").value.trim().toLowerCase()]; if (k) { if (!$("#oPh").value) $("#oPh").value = k.phone || ""; if (!$("#oG").value) $("#oG").value = k.gstin || ""; } };
   let il = $("#itemList"); if (!il) { il = document.createElement("datalist"); il.id = "itemList"; document.body.appendChild(il); } il.innerHTML = Object.values(rateBook()).map((e) => `<option value="${esc(e.name)}"></option>`).join("");
   const read = () => [...$("#oItems").querySelectorAll(".it-r")].map((r) => ({ n: r.querySelector("[data-in]").value.trim(), q: num(r.querySelector("[data-iq]").value) || "", u: r.querySelector("[data-iu]").value.trim(), r: num(r.querySelector("[data-ir]").value) || "" })).filter((it) => it.n);
-  const tot = () => { const T = poTotal({ items: read(), g: num($("#oGs").value) }); $("#oTot").innerHTML = `<span>Before GST ${inr(T.sub, 2)} · GST ${inr(T.gst, 2)}</span><b>${inr(T.total, 2)}</b>`; };
+  const tot = () => { const T = poTotal({ items: read(), g: num($("#oGs").value), incl: po.incl, disc: num($("#oDs").value) }); $("#oTot").innerHTML = `<span>${po.incl ? `Taxable ${inr(T.sub, 2)} · GST ${inr(T.gst, 2)} included` : `Before GST ${inr(T.sub, 2)} · GST ${inr(T.gst, 2)}`}</span><b>${inr(T.total, 2)}</b>`; };
+  document.querySelectorAll(".po-incl [data-incl]").forEach((b) => (b.onclick = () => { po.incl = b.dataset.incl === "1"; document.querySelectorAll(".po-incl [data-incl]").forEach((x) => x.setAttribute("aria-checked", String(x === b))); $("#oHint").textContent = (po.incl ? "Rates including GST, exactly as quoted." : "Rates before GST.") + " Your rate book shows what you paid last time."; tot(); }));
   $("#oItAdd").onclick = () => { $("#oItems").insertAdjacentHTML("beforeend", itemRow({ n: "", q: "", u: "", r: "" }, po.id)); $("#oItems").lastElementChild.querySelector("[data-in]").focus(); };
   $("#oItems").addEventListener("input", (e) => { const row = e.target.closest(".it-r"); if (row) rateHint(row, po.id, $("#oV").value.trim()); tot(); });
   $("#oItems").addEventListener("click", (e) => { const x = e.target.closest("[data-itx]"); if (x) { x.closest(".it-r").remove(); tot(); } });
-  $("#oGs").onchange = tot; tot();
+  $("#oGs").onchange = tot; $("#oDs").oninput = tot; tot();
   $("#oBack").onclick = () => (p0 ? poView(p0) : openPOs());
   const save = async (issue) => {
     po.vendor = { name: $("#oV").value.trim(), phone: $("#oPh").value.trim(), gstin: $("#oG").value.trim().toUpperCase() }; po.contractId = $("#oP").value; po.site = $("#oS").value.trim();
-    po.date = $("#oD").value || todayStr(); po.need = $("#oN").value; po.cat = $("#oC").value; po.g = num($("#oGs").value); po.terms = $("#oT").value.trim(); po.items = read();
+    po.date = $("#oD").value || todayStr(); po.need = $("#oN").value; po.cat = $("#oC").value; po.g = num($("#oGs").value); po.terms = $("#oT").value.trim(); po.items = read(); po.disc = num($("#oDs").value) || "";
     if (!po.vendor.name) return ($("#oMsg").textContent = "Add the vendor.");
     if (!po.items.length || po.items.some((it) => !(num(it.q) > 0) || !(num(it.r) > 0))) return ($("#oMsg").textContent = "Each item needs a quantity and a rate.");
     if (!po.no) po.no = poNext(); po.at = po.at || new Date().toISOString();
@@ -4257,7 +4262,7 @@ function drawPulse() {
     <header class="pz-top"><div><span class="pz-hi">${hi}${co.sign?.name ? ", " + esc(String(co.sign.name).split(" ")[0]) : ""}</span><b class="pz-logo">PULSE</b></div><button type="button" class="pz-x" data-pz="close">Open studio <i>›</i></button></header>
     <section class="pz-hero ${low && hasCash ? "bad" : ""}"><span class="pz-k">${hasCash ? "Cash in the bank" : "Money to collect"}</span>
       <b class="pz-big" data-count="${big}">${money(big)}</b>
-      <span class="pz-sub">${hasCash ? `${low ? `<em class="neg">Short by ${lakh(-low.run)} in the week of ${fmtD(low.from.toISOString().slice(0, 10))}</em>` : `<em>Ends 5 weeks at ${lakh(end)}</em>`} · +${lakh(inn)} in · −${lakh(outg)} out` : `<button type="button" class="pz-link" data-pz="cash">Add today's bank balance</button> to see your next 5 weeks`}</span>
+      <span class="pz-sub">${hasCash ? `${low ? `<em class="neg">Short by ${lakh(-low.run)} in the week of ${fmtD(low.from.toISOString().slice(0, 10))}</em>` : `<em>${lakh(end)} in 5 weeks if clients pay on time</em>`} · +${lakh(inn)} expected · −${lakh(outg)} out` : `<button type="button" class="pz-link" data-pz="cash">Add today's bank balance</button> to see your next 5 weeks`}</span>
       ${hasCash ? `<svg class="pz-spark" viewBox="-2 0 ${W + 4} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="zero"/><path d="${line}" class="ln ${low ? "bad" : ""}"/>${xy.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === 0 ? 3.5 : 2.5}" class="${pts[i] < 0 ? "neg" : ""}"/>`).join("")}</svg>` : ""}
       <div class="pz-tiles"><button type="button" data-pz="dues"><span>To collect</span><b>${lakh(toCol)}</b>${late ? `<em>${lakh(late)} late</em>` : `<em class="ok">none late</em>`}</button><button type="button" data-pz="pay"><span>To pay</span><b>${lakh(toP)}</b><em>${toPay().filter((o) => o.days > 0).length ? "some overdue" : "on track"}</em></button><button type="button" data-pz="profit"><span>Projects</span><b>${ks.length}</b><em>${ks.filter((k) => projHealth(k, I).lvl >= 2).length} need you</em></button></div>
     </section>
@@ -4716,7 +4721,7 @@ function openPay(filter = { proj: "", paid: false }) {
   all.forEach((o) => { const k = o.v.contractId || ""; const P = (byProj[k] = byProj[k] || { billed: 0, bal: 0 }); P.billed += num(o.v.amount); P.bal += o.bal; });
   const groups = {}; shown.forEach((o) => (groups[o.v.vendor.name] = groups[o.v.vendor.name] || []).push(o));
   const tag = (o) => o.bal <= 0.009 ? `<span class="tg pd">Paid</span>` : `${o.paid ? `<span class="tg pt">Part paid · ${money(o.paid)}</span>` : ""}<span class="tg">${dueWord(o)}</span>`;
-  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><div class="dz-btns"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pPO">Purchase orders${(() => { const n = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p))).length; return n ? ` (${n})` : ""; })()}</button><button class="btn" type="button" id="pRates">Rate book</button>${window.NIS_SITES || Object.keys(expenses).length ? `<button class="btn" type="button" id="pSite">Site expenses${expWaiting().length ? ` (${expWaiting().length})` : ""}</button>` : ""}</div></div>
+  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length ? `${open.length} bill${open.length === 1 ? "" : "s"} not fully paid` : "Nothing waiting to be paid"}</em></div><div class="dz-btns pay-acts"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pPO">Purchase orders${(() => { const n = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p))).length; return n ? ` (${n})` : ""; })()}</button><button class="btn" type="button" id="pRates">Rate book</button>${window.NIS_SITES || Object.keys(expenses).length ? `<button class="btn" type="button" id="pSite">Site expenses${expWaiting().length ? ` (${expWaiting().length})` : ""}</button>` : ""}</div></div>
     ${Object.keys(byProj).length ? `<div class="pj">${Object.entries(byProj).map(([k, P]) => `<button type="button" data-proj="${esc(k)}" aria-pressed="${filter.proj === k}"><b>${esc(projName(k))}</b><span>${lakh(P.billed)} billed · ${P.bal > 0.009 ? lakh(P.bal) + " to pay" : "all paid"}</span></button>`).join("")}</div>` : ""}
     ${shown.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.bal, 0))}</span></header>
       ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">${o.v.site ? `Site · by ${esc(o.v.site.by)}${o.v.site.photo && window.NIS_PHOTO ? ` · <button type="button" class="lnk" data-ph="${esc(o.v.site.photo)}">photo</button>` : ""} · ` : ""}Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
@@ -4908,20 +4913,20 @@ function openForecast(days, fxOpen) {
   const fd = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   const fixed = co.fixed || [], fixedTot = fixed.reduce((a, f) => a + num(f.amt), 0);
   openDrawer("Cash forecast", `<div class="seg fc-seg">${[30, 60, 90].map((d) => `<button type="button" data-days="${d}" aria-pressed="${d === days}">${d} days</button>`).join("")}</div>
-    <div class="fc-top"><div><span>Coming in</span><b class="in">+${lakh(inn)}</b>${exp ? `<em>${lakh(exp)} not billed yet</em>` : ""}</div><div><span>Going out</span><b class="out">−${lakh(out)}</b></div><div><span>${hasStart ? "Bank after " + days + " days" : "Net"}</span><b class="${(start + inn - out) < 0 ? "neg" : ""}">${(start + inn - out) < 0 ? "−" : ""}${lakh(Math.abs(start + inn - out))}</b></div></div>
+    <div class="fc-top"><div><span>Expected in</span><b class="in">+${lakh(inn)}</b><em>Not received yet${exp ? ` · ${lakh(exp)} not even billed` : ""}</em></div><div><span>Going out</span><b class="out">−${lakh(out)}</b></div><div><span>${hasStart ? "Bank in " + days + " days, if paid on time" : "Net"}</span><b class="${(start + inn - out) < 0 ? "neg" : ""}">${(start + inn - out) < 0 ? "−" : ""}${lakh(Math.abs(start + inn - out))}</b></div></div>
     <div class="fc-chart"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="hx" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2" fill="var(--ink)" opacity=".45"/></pattern></defs>
       ${lo < 0 ? `<rect x="0" y="${y(0)}" width="100" height="${H - y(0)}" fill="rgba(201,37,44,.07)"/><line x1="0" x2="100" y1="${y(0)}" y2="${y(0)}" stroke="var(--red)" stroke-width=".3" stroke-dasharray="1 1"/>` : ""}
       ${W.map((w, i) => { const x1 = (i * cw + cw * 0.18).toFixed(2), x2 = (i * cw + cw * 0.52).toFixed(2), bw = (cw * 0.3).toFixed(2), sure = w.inn - w.exp;
         return `<rect x="${x1}" width="${bw}" y="${(H - 10 - bh(w.inn)).toFixed(1)}" height="${bh(w.exp)}" fill="url(#hx)"/><rect x="${x1}" width="${bw}" y="${(H - 10 - bh(sure)).toFixed(1)}" height="${bh(sure)}" fill="var(--ink)" opacity=".85"/><rect x="${x2}" width="${bw}" y="${(H - 10 - bh(w.out)).toFixed(1)}" height="${bh(w.out)}" fill="var(--red)"/>`; }).join("")}
-      ${hasStart || W.some((w) => w.inn || w.out) ? `<polyline points="${line}" fill="none" stroke="#e0a42b" stroke-width=".8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
+      ${hasStart || W.some((w) => w.inn || w.out) ? `<polyline points="${line}" fill="none" stroke="#e0a42b" stroke-width=".8" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
     </svg><div class="fc-x">${W.map((w, i) => `<span>${i === 0 ? "This wk" : fd(w.from)}</span>`).join("")}</div>
-    <div class="fc-key"><i class="k1"></i>In <i class="k4"></i>Expected <i class="k2"></i>Out <i class="k3"></i>${hasStart ? "Bank balance" : "Running total"}</div></div>
+    <div class="fc-key"><span><i class="k1"></i>Billed, awaiting payment</span><span><i class="k4"></i>Not billed yet</span><span><i class="k2"></i>Going out</span><span><i class="k3"></i>${hasStart ? "Projected bank balance" : "Projected total"}</span></div><p class="fc-note">A forecast only. Nothing here has been received: money counts as received when you record a payment.</p></div>
     <div class="fl" style="margin:10px 0"><label for="fcNow">Money in the bank today (₹)</label><input class="inp" id="fcNow" inputmode="decimal" value="${hasStart ? start : ""}" placeholder="Add it to see your balance week by week"></div>
     <details class="fx" ${fixed.length && !fxOpen ? "" : "open"}><summary><b>Monthly fixed costs</b><span>${fixed.length ? `${lakh(fixedTot)} a month · ${fixed.length} item${fixed.length > 1 ? "s" : ""}` : "Salaries, rent, EMIs: add them so the forecast is real"}</span></summary>
       <div id="fxList">${fixed.map((f) => `<div class="fx-r"><span>${esc(f.name)}</span><span>${money(num(f.amt))}</span><span>on the ${ord(num(f.day) || 1)}</span><button type="button" class="lnk" data-fxdel="${esc(f.id)}">Remove</button></div>`).join("")}</div>
       <div class="fx-add"><input class="inp" id="fxN" placeholder="Office rent"><input class="inp" id="fxA" inputmode="decimal" placeholder="₹ a month"><input class="inp" id="fxD" inputmode="numeric" placeholder="Day" value="1"><button type="button" class="btn red" id="fxGo">Add</button></div></details>
     ${W.map((w, i) => (w.ins.length || w.outs.length) ? `<section class="fc-wk ${hasStart && w.run < 0 ? "short" : ""}"><header><b>${i === 0 ? "This week" : `${fd(w.from)} – ${fd(w.to)}`}</b><span>${hasStart && w.run < 0 ? `Short by ${lakh(-w.run)}` : `${w.inn - w.out < 0 ? "−" : "+"}${lakh(Math.abs(w.inn - w.out))}${hasStart ? ` · bank ${lakh(w.run)}` : ""}`}</span></header>
-      ${w.ins.map((o) => `<div class="fc-r in ${o.exp ? "exp" : ""}"><span>${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}</span><b>+${money(o.amt)}</b></div>`).join("")}
+      ${w.ins.map((o) => `<div class="fc-r in ${o.exp ? "exp" : ""}"><span>${o.exp ? "" : "Due · "}${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}</span><b>+${money(o.amt)}</b></div>`).join("")}
       ${w.outs.map((o) => `<div class="fc-r out ${o.gst ? "gst" : o.fixed ? "fix" : ""}"><span>${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}${o.note ? `<small>${esc(o.note)}</small>` : ""}</span><b>−${money(o.amt)}</b></div>`).join("")}</section>` : "").join("") || `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>Nothing due in or out in the next ${days} days.</div></div>`}
     <div class="sub">Built from due dates of bills you've sent, stages by their expected date (paid 7 days after billing), vendor bills, your monthly fixed costs, and GST due on the 20th (GST on sales less GST on purchases). Overdue amounts count in this week.</div>`);
   document.querySelectorAll("[data-days]").forEach((b) => (b.onclick = () => openForecast(+b.dataset.days)));
@@ -5754,7 +5759,24 @@ body.client{background:var(--bg)}
 .dues.pay .dgo{justify-self:start;margin-top:6px}
 .dues.pay.ok{grid-template-areas:"k t w" "k go go"}
 @media(max-width:560px){.dues.pay,.dues.pay.ok{grid-template-columns:auto 1fr;grid-template-areas:"k t" "k w" "k l" "k n" "k go"}}
+.po-incl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.po-incl button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line,#d9cfc4);background:#fff;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.po-incl button b{font-size:14px;font-weight:600;color:var(--char)}
+.po-incl button span{font-size:11.5px;color:#8a7f75}
+.po-incl button[aria-checked="true"]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:#fff6f5}
+.po-incl button[aria-checked="true"] b{color:var(--red)}
+.fc-key{display:flex!important;flex-wrap:wrap;gap:6px 16px}.fc-key>span{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.fc-key>span i{margin:0!important}
+.fc-note{margin:8px 0 0;font-size:12px;color:#8a7f75;line-height:1.45}
+.fc-key .k3{background:repeating-linear-gradient(90deg,#e0a42b 0 5px,transparent 5px 8px)!important}
+/* phones: all five paper types visible at once, nothing hidden off the edge */
+@media (max-width:620px){.types{display:grid;grid-template-columns:repeat(6,1fr);overflow:visible}.types button{grid-column:span 2;padding:7px 4px;white-space:nowrap}.types button:nth-child(n+4){grid-column:span 3}}
 .dz-hd.pay{flex-wrap:wrap}.dz-hd.pay .btn{margin-left:auto}
+/* To pay: actions sit in a tidy grid under the total, never clipped on a folded or narrow phone */
+.dz-hd.pay>div:nth-child(2){flex:1;min-width:0}
+.dz-hd.pay .pay-acts{flex:1 0 100%;margin:4px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.dz-hd.pay .pay-acts .btn{margin:0;width:100%;min-height:46px;padding:10px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;justify-content:center;line-height:1.2}
+.dz-hd.pay .pay-acts #pAdd{grid-column:1/-1}
+
 .pj{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
 .pj button{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);padding:8px 12px;text-align:left;display:grid;gap:1px;color:var(--ink)}
 .pj button b{font-size:12.5px;font-weight:700}.pj button span{font-size:11px;color:var(--sub)}
