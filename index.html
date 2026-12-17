@@ -4204,6 +4204,8 @@ function insights() {
   G.forEach((g) => add({ lvl: hasCash && low ? 3 : 2, pic: "blueprint", k: "GST due", t: `GST of ${money(g.amt)} is due on ${fmtD(g.due)}`, s: `For ${g.label}${g.part ? " so far" : ""}: ${inr(g.outG, 0)} on sales less ${inr(g.itc, 0)} on purchases.${hasCash && low ? " Cash is tight that week." : ""}`, btn: "Plan cash", go: () => openForecast(35) }));
   const byC = {}; owed().filter((o) => o.days > 0).forEach((o) => { const n = o.b.client.name || "Client"; (byC[n] ||= { n, amt: 0, days: 0, bs: [] }); byC[n].amt += o.amt; byC[n].days = Math.max(byC[n].days, o.days); byC[n].bs.push(o.b); });
   Object.values(byC).forEach((c) => add({ lvl: c.days > 7 ? 3 : 2, pic: "point", k: "Overdue", t: `${c.n} is ${c.days} day${c.days > 1 ? "s" : ""} late on ${money(r2(c.amt))}`, s: `${c.bs.map((b) => b.no).join(", ")}. A friendly WhatsApp today usually beats a call next week.`, btn: "Remind them", kid: c.bs[0].contractId, go: openDues }));
+  Object.values(book).filter((b) => b.status === "draft" && ["tax", "proforma", "demand"].includes(b.type) && b.savedAt && (Date.now() - new Date(b.savedAt)) > 864e5).forEach((b) => { const d = Math.max(1, Math.floor((Date.now() - new Date(b.savedAt)) / 864e5));
+    add({ lvl: 2, pic: "think", k: "Not sent yet", t: `${b.no} for ${b.client.name || "a client"} is still a draft`, s: `${money(calc(b).net)}, saved ${d} day${d > 1 ? "s" : ""} ago. Until it's marked sent, it isn't counted in To collect or in profit.`, btn: "Open it", kid: b.contractId, go: () => { closePulse(); openSaved(b.id); } }); });
   readyToBill().forEach((r) => add({ lvl: 2, pic: "present", k: "Ready to bill", t: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} is ready: ${money(r.x.amt)}`, s: `${r.x.name}. ${r.days > 0 ? `Its date passed ${r.days} day${r.days > 1 ? "s" : ""} ago.` : "Its date is here."} Every day unbilled is a day later you get paid.`, btn: "Make the bill", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }));
   unbilled(21).filter((r) => r.days < -3).forEach((r) => { const sp = paySpeed(r.k.client?.name || ""); if (sp != null && sp > 7) add({ lvl: 1, pic: "think", k: "Bill early", t: `${r.k.client?.name || "This client"} takes about ${sp} days to pay`, s: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} (${money(r.x.amt)}) is expected ${fmtD(r.on)}. Send it ${Math.min(sp, -r.days)} days early and the money lands on time.`, btn: "Bill it now", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }); });
   Object.values(contracts).filter((k) => !k.archived).forEach((k) => { const P = profitOf(k);
@@ -4375,6 +4377,12 @@ $("#bBook").onclick = () => {
     closeDrawer(); render();
   };
 };
+function openSaved(id) { // open a saved paper in the editor, as the Saved list does
+  if (!book[id]) return; if (dirty && !confirmLeave()) return;
+  doc = JSON.parse(JSON.stringify(book[id])); dirty = false;
+  const kid = doc.contractId; if (kid && contracts[kid] && kid !== roadK) { roadK = kid; try { localStorage.setItem("ng.roadK", kid); } catch {} road(); }
+  closeDrawer(); render(); window.scrollTo(0, 0);
+}
 async function delDoc(id) {
   const b = book[id]; if (!b) return;
   delete book[id]; LS.set("ng.book", book);
@@ -4602,8 +4610,8 @@ if (window.NIS_CLIENT) window.NIS_CLIENT.onload = () => portal();
 function nayoPic(n) { return (typeof IMG !== "undefined" && IMG[n]) || "img/nayo-" + n + ".png"; }
 function owed() {
   const all = Object.values(book), keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = {};
-  all.filter((b) => b.type === "tax" && b.contractId).forEach((b) => keys(b).forEach((x) => (taxKeys[b.contractId] = taxKeys[b.contractId] || new Set()).add(x)));
-  const replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc)); // a proforma that became a tax invoice is counted once
+  all.filter((b) => b.type === "tax" && b.contractId && b.status !== "draft").forEach((b) => keys(b).forEach((x) => (taxKeys[b.contractId] = taxKeys[b.contractId] || new Set()).add(x)));
+  const replaced = new Set(all.filter((b) => b.fromDoc && b.status !== "draft").map((b) => b.fromDoc)); // a proforma that became a tax invoice is counted once (a draft tax invoice does not replace it yet)
   const t = todayStr();
   return all.filter((b) => b.status === "sent" && ["tax", "proforma", "demand"].includes(b.type) && !(b.type !== "tax" && (replaced.has(b.id) || (b.contractId && keys(b).some((x) => taxKeys[b.contractId]?.has(x))))))
     .map((b) => ({ b, amt: r2(calc(b).net - num(b.part)), days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
