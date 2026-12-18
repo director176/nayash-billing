@@ -101,6 +101,7 @@ button{cursor:pointer}
 .sw input[type=checkbox]:checked{background:#c9252c}.sw input[type=checkbox]:checked::after{transform:translateX(16px)}
 .sw{justify-content:space-between;flex-direction:row-reverse}
 .payc,.lockc,.waStep,.seg,.inp,.qm,.advc{border-radius:12px}.seg{overflow:hidden}
+.pc-cv{font-size:12px;color:var(--sub);border-top:1px dashed var(--line);padding-top:6px}.pc-cv.ok{color:#1f6f3e}.pc-cv .lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}.pc-mk{background:transparent!important;border:1.5px dashed #1f8f4e!important;color:#1f6f3e!important;justify-content:center}
 .payc *{min-width:0}.payc{overflow:hidden}.pc-r>:first-child{flex:1}.pc-r>:last-child{flex:none}
 .wm-draft{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-24deg);font:800 120px/1 Inter,system-ui,sans-serif;letter-spacing:18px;color:rgba(201,37,44,.07);pointer-events:none;z-index:0;user-select:none;white-space:nowrap}
 .stamp.sent{border-color:#3d6fb0;color:#3d6fb0;animation:thud .45s cubic-bezier(.2,1.4,.4,1) both}
@@ -4107,7 +4108,8 @@ async function saveDoc() {
   const src = doc.type === "receipt" && doc.forDoc && book[doc.forDoc];
   let msg = `Saved ${doc.no}.`;
   if (src) { const v = await settle(src.id), mine = v.rows.find((x) => x.r.id === doc.id);
-    msg = v.left > 0.5 ? `Saved ${doc.no}. ${src.no} is part paid: ${money(v.left)} still due.` : mine?.extra > 0.009 ? `Saved ${doc.no}. ${src.no} is paid, and ${money(mine.extra)} extra is kept as ${src.client.name || "the client"}'s advance for the next bill.` : `Saved ${doc.no}. ${src.no} is now marked paid.`; }
+    msg = v.left > 0.5 ? `Saved ${doc.no}. ${src.no} is part paid: ${money(v.left)} still due.` : mine?.extra > 0.009 ? `Saved ${doc.no}. ${src.no} is paid, and ${money(mine.extra)} extra is kept as ${src.client.name || "the client"}'s advance for the next bill.` : `Saved ${doc.no}. ${src.no} is now marked paid.`;
+    if ((src.type === "proforma" || src.type === "demand") && v.left <= 0.5 && !taxFor(src.id).length) { const on = doc.paidOn || doc.date, nk = "tax" + fyOf(on), nx = { [nk]: co.next[nk] }, t = await convertPI(book[src.id], on); msg += ` Tax invoice ${t.no} is made for it.`; setTimeout(() => undoable(`Tax invoice ${t.no} made from ${src.no}.`, () => unconvert(t, nx)), 50); } }
   dirty = false; render(); side(); road(); say(msg);
 }
 async function saveCo() { LS.set("ng.co", co); if (db) try { await db.collection(base() + "/lists/settings").doc("company").set(co); } catch {} }
@@ -5156,7 +5158,7 @@ function trail() {
   const when = (x) => x ? new Date(x).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "", sv = settleView(d.id);
   const steps = [{ t: "Created", w: when(d.createdAt || d.savedAt), on: true }, { t: "Sent", w: d.sentAt ? when(d.sentAt) : d.status !== "draft" ? "" : "Not yet", on: d.status !== "draft" }, { t: "Seen by client", w: window.NIS_LINKS && d.contractId ? "…" : "Share the client link to know", on: false, id: "seenStep" }];
   receiptsFor(d.id).forEach((r) => steps.push({ t: `${money(calc(r).total + num(r.tdsCut))} received`, w: fmtD(r.paidOn || r.date), on: true }));
-  steps.push({ t: sv.left <= 0.5 && (receiptsFor(d.id).length || d.status === "paid") ? "Paid in full" : `${money(sv.left)} to come`, w: d.status === "paid" ? fmtD(d.paidOn) : d.due ? `Due ${fmtD(d.due)}` : "", on: d.status === "paid" || sv.left <= 0.5 && receiptsFor(d.id).length > 0, end: true });
+  const rc = receiptsFor(d.id).length; steps.push(sv.left <= 0.5 && rc ? { t: "Paid in full", w: fmtD(d.paidOn || ""), on: true, end: true } : d.status === "paid" ? { t: "Marked paid", w: `${fmtD(d.paidOn)} · no receipt recorded`, on: true, end: true } : { t: `${money(sv.left)} to come`, w: d.due ? `Due ${fmtD(d.due)}` : "", on: false, end: true });
   el.hidden = false; el.innerHTML = `<div class="tr-h">Trail</div>${steps.map((s) => `<div class="tr-s ${s.on ? "on" : ""} ${s.end ? "end" : ""}" ${s.id ? `id="${s.id}"` : ""}><i></i><b>${esc(s.t)}</b><em>${esc(s.w)}</em></div>`).join("")}`;
   if (window.NIS_LINKS && d.contractId && d.status !== "draft") seenAt(d.contractId).then((v) => { const s = $("#seenStep"); if (!s || doc.id !== d.id) return; const sent = d.sentAt || d.savedAt; if (v && (!sent || v > sent)) { s.classList.add("on"); s.querySelector("em").textContent = when(v); } else s.querySelector("em").textContent = v ? `Last opened ${when(v)}, before this bill` : "Not opened yet"; });
   else if ($("#seenStep") && d.status === "draft") $("#seenStep em").textContent = "After you send it";
@@ -5174,6 +5176,7 @@ function duesBanner() {
   if (window.HOME && HOME.on) clearTimeout(HOME.t), (HOME.t = setTimeout(drawHome, 60));
   if (window.NIS_SYNC) clearTimeout(window.__alT), (window.__alT = setTimeout(saveAlerts, 2500));
   navRender();
+  if (!duesBanner.linked) { duesBanner.linked = true; setTimeout(async () => { for (const t of Object.values(book).filter((x) => x.type === "tax" && srcPI(x.id))) { const v = settleView(t.id); if (v.rows.length && Math.abs(num(t.part) - v.applied) > 0.5) await settle(t.id); } }, 1500); }
   const el = $("#dues"); if (!el || window.NIS_CLIENT) return;
   const list = owed(), tot = list.reduce((a, o) => a + o.amt, 0), late = list.filter((o) => o.days > 0), week = list.filter((o) => o.days <= 0 && o.days >= -7);
   const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
@@ -6143,7 +6146,12 @@ async function deleteContract(k) {
 const isLocked = () => !!book[doc.id] && book[doc.id].type === doc.type && book[doc.id].status !== "draft" && doc.status !== "draft" && !doc.unlocked;
 
 // --- money in against a bill: what's applied, what's still due, what's extra (kept as the client's advance) ---
-const receiptsFor = (id) => Object.values(book).filter((b) => b.type === "receipt" && b.forDoc === id).sort((a, b) => ((a.paidOn || a.date) + (a.savedAt || "")).localeCompare((b.paidOn || b.date) + (b.savedAt || "")));
+// a tax invoice made for a proforma or demand note carries the payments recorded against it
+const stKeys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
+function srcPI(id) { const t = book[id]; if (!t || t.type !== "tax") return null; const f = book[t.fromDoc]; if (f && (f.type === "proforma" || f.type === "demand")) return f;
+  const tk = stKeys(t); if (!t.contractId || !tk.length || t.status === "draft") return null; return Object.values(book).find((b) => (b.type === "proforma" || b.type === "demand") && b.status !== "draft" && b.contractId === t.contractId && stKeys(b).length && stKeys(b).every((k) => tk.includes(k))) || null; }
+const taxFor = (piId) => Object.values(book).filter((t) => t.type === "tax" && t.status !== "cancelled" && srcPI(t.id)?.id === piId);
+const receiptsFor = (id) => { const s = srcPI(id); return Object.values(book).filter((b) => b.type === "receipt" && (b.forDoc === id || (s && b.forDoc === s.id))).sort((a, b) => ((a.paidOn || a.date) + (a.savedAt || "")).localeCompare((b.paidOn || b.date) + (b.savedAt || ""))); };
 const creditKey = (d) => d.contractId || "n:" + String(d.client?.name || "").trim().toLowerCase();
 function settleView(id) { // applies receipts in date order: first to the bill, the rest is extra
   const b = book[id], due = b ? calc(b).net : 0; let applied = 0; const rows = [];
@@ -6156,6 +6164,7 @@ async function settle(id) {
   const paid = v.rows.length && v.left <= 0.5;
   const upd = { ...b, part: v.applied, status: paid ? "paid" : b.status === "draft" ? "draft" : "sent", paidOn: paid ? last.paidOn || last.date : "", paidRef: paid ? last.paidRef || "" : "", receiptNo: last?.no || "" };
   book[id] = upd; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: upd }); } catch {}
+  if (b.type === "proforma" || b.type === "demand") for (const t of taxFor(id)) await settle(t.id);
   return v;
 }
 function creditAvail(key, exceptId) { // extra money a client sent, not yet used on a bill
@@ -6195,6 +6204,19 @@ function advInPeriod(from, to) { // GSTR-1 Table 11A (received, not adjusted in 
 
 
 // --- payments, the simple way: one button on the bill, everything else follows ---
+async function convertPI(src, on) { // the proforma's payment is in: issue the tax invoice for it
+  const date = on || todayStr(), fy = fyOf(date), key = "tax" + fy, used = Object.values(book).filter((b) => b.type === "tax" && b.no && fyOf(b.date) === fy).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
+  const seq = Math.max(num(co.next[key]) || 1, (used.length ? Math.max(...used) : 0) + 1), now = new Date().toISOString();
+  const t = JSON.parse(JSON.stringify(src)); ["part", "paidOn", "paidRef", "receiptNo", "remindedAt", "signedAt", "sentAt", "unlocked", "advA"].forEach((k) => delete t[k]);
+  Object.assign(t, { id: uid(), type: "tax", no: `${TYPES.tax.pre}${fy}/${String(seq).padStart(3, "0")}`, fromDoc: src.id, date, due: date, status: "sent", createdAt: now, sentAt: now, savedAt: now, autoNo: false });
+  if (!t.unsigned && co.sign?.img) t.signedAt = now;
+  co.next[key] = seq + 1; await saveCo();
+  book[t.id] = t; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(t.id).set({ kind: "doc", doc: t }); } catch {}
+  await settle(t.id); return book[t.id];
+}
+async function unconvert(t, nx) { delete book[t.id]; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(t.id).delete(); } catch {} co.next = { ...co.next, ...nx }; await saveCo(); road(); side(); navRender(); if (doc.id === t.id) { doc = JSON.parse(JSON.stringify(book[t.fromDoc] || blank("tax"))); render(); } }
+async function makeTax(src, on) { const nk = "tax" + fyOf(on || todayStr()), nx = { [nk]: co.next[nk] }, t = await convertPI(src, on); road(); side(); navRender();
+  undoable(`Tax invoice ${t.no} made from ${src.no}.`, () => unconvert(t, nx)); return t; }
 function payCard() {
   const el = $("#payBox"), b = book[doc.id];
   if (!b || !["tax", "proforma", "demand"].includes(doc.type) || doc.status === "draft") { el.hidden = true; return; }
@@ -6203,8 +6225,12 @@ function payCard() {
   el.innerHTML = `<div class="pc-h"><span>Payments</span><b class="${v.left > 0.5 ? "" : "ok"}">${v.left > 0.5 ? `${money(v.left)} to receive` : "Fully paid"}</b></div>
     ${v.rows.length ? v.rows.map((x) => `<div class="pc-r"><span>${fmtD(x.r.paidOn || x.r.date)} · ${esc(x.r.no)} · ${isCash(x.r) ? "<b>Cash</b>" : esc(x.r.mode || "Bank") + (x.r.paidRef ? " " + esc(x.r.paidRef) : "")}</span><b>${money(x.amt)}</b></div>`).join("") : `<div class="pc-r none">Nothing received yet.</div>`}
     ${extra > 0.009 ? `<div class="pc-x">${money(extra)} extra is kept as ${esc(doc.client.name || "the client")}'s advance. It comes off their next bill.</div>` : ""}
+    ${(() => { if (b.type === "tax") { const s0 = srcPI(b.id); return s0 && v.rows.some((x) => x.r.forDoc === s0.id) ? `<div class="pc-cv">Payments recorded against ${esc(TYPES[s0.type].name.toLowerCase())} <button type="button" class="lnk" data-cvopen="${esc(s0.id)}">${esc(s0.no)}</button> count here.</div>` : ""; }
+      const tx = taxFor(b.id); return tx.length ? `<div class="pc-cv ok">Converted to tax invoice <button type="button" class="lnk" data-cvopen="${esc(tx[0].id)}">${esc(tx[0].no)}</button>. Its payments count there.</div>` : v.rows.length ? `<button type="button" class="btn pc-mk" id="bMkTax">Make the tax invoice for this</button>` : ""; })()}
     <button type="button" class="btn pc-go ${v.left > 0.5 ? "" : "quiet"}" id="bRecPay">${v.left > 0.5 ? "₹ Record a payment" : "Record another payment"}</button>`;
   $("#bRecPay").onclick = () => recordPayment(b);
+  el.querySelectorAll("[data-cvopen]").forEach((x) => (x.onclick = () => { if (dirty && !confirmLeave()) return; openSaved(x.dataset.cvopen); }));
+  if ($("#bMkTax")) $("#bMkTax").onclick = async () => { const last = v.rows[v.rows.length - 1].r, t = await makeTax(b, last.paidOn || last.date); openSaved(t.id); };
 }
 function recordPayment(bill, pre = {}) {
   const v = settleView(bill.id), def = Math.max(0, v.left);
