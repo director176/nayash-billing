@@ -3667,7 +3667,7 @@ function stops(k) {
 function receivedOf(docs, cash) {
   const keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = new Set(docs.filter((b) => b.type === "tax").flatMap(keys));
   const partIn = docs.filter((b) => b.status === "sent" && num(b.part) > 0).reduce((a, b) => a + num(b.part), 0);
-  return partIn + docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => { const c = calc(b); return a + c.total - (b.retPaidOn ? 0 : c.ret) - (cash ? c.tds : 0); }, 0);
+  return partIn + docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => { const c = calc(b); return a + c.total - (b.retPaidOn ? 0 : c.ret) - (cash ? c.tds + receiptsFor(b.id).reduce((s2, r) => s2 + num(r.tdsCut), 0) : 0); }, 0);
 }
 function interestDue(k) {
   return ofContract(k).filter((b) => b.type === "tax" && b.status !== "paid" && b.due && todayStr() > addDays(b.due, 15)).map((b) => {
@@ -3918,10 +3918,11 @@ async function connect() {
 }
 function receiptLine(r) {
   const src = book[r.forDoc] || {}, mode = r.mode || (/^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer");
-  const amt = calc(r).total, before = receiptsFor(src.id).filter((x) => x.id !== r.id).reduce((a, x) => a + calc(x).total, 0), dueNow = src.items ? r2(calc(src).net - before) : 0;
+  const amt = calc(r).total, before = receiptsFor(src.id).filter((x) => x.id !== r.id).reduce((a, x) => a + calc(x).total + num(x.tdsCut), 0), dueNow = src.items ? r2(calc(src).net - before - num(r.tdsCut)) : 0;
   const tail = !src.items ? "" : amt > dueNow + 0.009 ? `\nIncludes ${inr(r2(amt - Math.max(0, dueNow)))} extra, kept as your advance and adjusted on your next bill.` : amt < dueNow - 0.5 ? `\nPart payment: ${inr(r2(dueNow - amt))} still due on this bill.` : "";
   const c = src.items ? calc(src) : { tds: 0, ret: 0, total: 0 }, held = [c.tds ? `TDS ${inr(c.tds)} deducted by you` : "", c.ret ? `retention ${inr(c.ret)} held till ${src.retBy ? fmtD(src.retBy) : "release"}` : ""].filter(Boolean).join(", ");
-  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${mode === "Cash" ? `Cash, received by ${co.sign?.name || "Nayash Group"}` : r.paidRef ? `${mode}, ref. ${r.paidRef}` : r.mode ? mode : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}${tail}`;
+  const cut = num(r.tdsCut) > 0 ? `\nTDS ${inr(num(r.tdsCut))} deducted by you${num(r.tdsRate) ? ` (${r.tdsRate}%)` : ""}${r.tdsRef ? `, challan ${r.tdsRef}` : ""}: together ${inr(r2(amt + num(r.tdsCut)))} settled against this bill.` : "";
+  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${mode === "Cash" ? `Cash, received by ${co.sign?.name || "Nayash Group"}` : r.paidRef ? `${mode}, ref. ${r.paidRef}` : r.mode ? mode : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}${cut}${tail}`;
 }
 function receiptFor(src) {
   const r = blank("receipt");
@@ -5425,6 +5426,7 @@ function reportData(ym) {
   const taxM = Object.values(book).filter((b) => b.type === "tax" && !["draft", "cancelled"].includes(b.status) && inM(b.date)), gstOut = r2(taxM.reduce((a, b) => a + calc(b).gst, 0));
   const vbM = vBills().filter((v) => inM(v.date)), itc = r2(vbM.reduce((a, v) => a + num(v.gst), 0));
   const tdsTaken = r2(vBills().reduce((a, v) => a + (v.pays || []).filter((x) => inM(x.date)).reduce((s, x) => s + num(x.tds), 0), 0));
+  const tdsByCl = r2(R.reduce((a, r) => a + num(r.tdsCut), 0));
   const O = owed(), due = r2(O.reduce((a, o) => a + o.amt, 0)), late = r2(O.filter((o) => o.days > 0).reduce((a, o) => a + o.amt, 0)), payNow = r2(toPay().reduce((a, o) => a + o.bal, 0));
   const projects = Object.values(contracts).filter((k) => !k.archived).map((k) => { const P = profitOf(k), docs = ofContract(k);
     const inK = R.filter((r) => r.contractId === k.id || book[r.forDoc]?.contractId === k.id).reduce((a, r) => a + calc(r).total, 0);
@@ -5432,7 +5434,7 @@ function reportData(ym) {
     const tot = projHealth(k, insights()).total; return { k, rz: r2(rz), inK: r2(inK), spent: r2(spent), pct: tot ? Math.round(P.recd / tot * 100) : 0, margin: P.hasBud ? P.projPct : P.rev ? Math.round(P.margin / P.rev * 100) : null }; })
     .filter((p) => p.rz || p.inK || p.spent || p.pct < 100);
   const nextM = addDays(end, 1).slice(0, 7), comingIn = r2(O.filter((o) => String(o.b.due || "").slice(0, 7) <= nextM).reduce((a, o) => a + o.amt, 0)), ready = readyToBill();
-  return { ym, end, moneyIn, moneyOut, vOut: r2(vOut), advOut: r2(advOut), tdsDepM: r2(tdsDepM), net: r2(moneyIn - moneyOut), billed, nBills: raised.length, gstOut, itc, gstNet: r2(gstOut - itc), tdsTaken, due, late, payNow, projects, R, outRows, comingIn, ready, nextM };
+  return { ym, end, moneyIn, moneyOut, vOut: r2(vOut), advOut: r2(advOut), tdsDepM: r2(tdsDepM), net: r2(moneyIn - moneyOut), billed, nBills: raised.length, gstOut, itc, gstNet: r2(gstOut - itc), tdsTaken, tdsByCl, due, late, payNow, projects, R, outRows, comingIn, ready, nextM };
 }
 function reportPaper(ym) {
   const D = reportData(ym), bar = (v, m) => `<i style="width:${m ? Math.max(2, Math.round(v / m * 100)) : 0}%"></i>`, mx = Math.max(D.moneyIn, D.moneyOut, 1);
@@ -5444,7 +5446,7 @@ function reportPaper(ym) {
     <section class="rp-3"><div><span>Billed this month</span><b>${inr(D.billed, 0)}</b><em>${D.nBills} bill${D.nBills === 1 ? "" : "s"} sent</em></div><div><span>Still to collect</span><b>${inr(D.due, 0)}</b><em>${D.late ? `${inr(D.late, 0)} is late` : "none late"}</em></div><div><span>Vendor bills to pay</span><b>${inr(D.payNow, 0)}</b><em>as of today</em></div></section>
     <h2>Projects</h2><table class="rp-t"><thead><tr><th>Project</th><th>Billed</th><th>Received</th><th>Spent</th><th>Collected</th><th>Margin</th></tr></thead><tbody>
       ${D.projects.map((p) => `<tr><td><b>${esc(p.k.title)}</b><small>${esc(p.k.client?.name || "")}</small></td><td>${p.rz ? inr(p.rz, 0) : "—"}</td><td>${p.inK ? inr(p.inK, 0) : "—"}</td><td>${p.spent ? inr(p.spent, 0) : "—"}</td><td><div class="rp-pc"><i style="width:${Math.min(100, p.pct)}%"></i></div>${p.pct}%</td><td>${p.margin == null ? "—" : p.margin + "%"}</td></tr>`).join("") || `<tr><td colspan="6">No project activity this month</td></tr>`}</tbody></table>
-    <div class="rp-2"><section><h2>Tax</h2><div class="rp-kv"><span>GST on bills (output)</span><b>${inr(D.gstOut, 2)}</b></div><div class="rp-kv"><span>GST on vendor bills (input credit)</span><b>${inr(D.itc, 2)}</b></div><div class="rp-kv t"><span>GST to pay, before your CA's checks</span><b>${inr(Math.max(0, D.gstNet), 2)}</b></div><div class="rp-kv"><span>TDS taken from vendors</span><b>${inr(D.tdsTaken, 2)}</b></div></section>
+    <div class="rp-2"><section><h2>Tax</h2><div class="rp-kv"><span>GST on bills (output)</span><b>${inr(D.gstOut, 2)}</b></div><div class="rp-kv"><span>GST on vendor bills (input credit)</span><b>${inr(D.itc, 2)}</b></div><div class="rp-kv t"><span>GST to pay, before your CA's checks</span><b>${inr(Math.max(0, D.gstNet), 2)}</b></div><div class="rp-kv"><span>TDS taken from vendors</span><b>${inr(D.tdsTaken, 2)}</b></div>${D.tdsByCl ? `<div class="rp-kv"><span>TDS cut by clients (claim in your tax)</span><b>${inr(D.tdsByCl, 2)}</b></div>` : ""}</section>
       <section><h2>Biggest movements</h2>${top.length ? top.map((m) => `<div class="rp-kv"><span>${fmtD(m.d)} · ${esc(m.t)}</span><b class="${m.inn ? "g" : ""}">${m.inn ? "+" : "−"}${inr(m.a, 0)}</b></div>`).join("") : `<p class="rp-n">No money moved this month.</p>`}</section></div>
     <section class="rp-nx"><h2>Next month</h2><div class="rp-3"><div><span>Due to come in by ${esc(new Date(D.nextM + "-15T12:00:00").toLocaleDateString("en-IN", { month: "short" }))} end</span><b>${inr(D.comingIn, 0)}</b></div><div><span>Stages ready to bill</span><b>${D.ready.length ? inr(D.ready.reduce((a, r) => a + r.x.amt, 0), 0) : "—"}</b><em>${D.ready.map((r) => esc(r.k.title)).slice(0, 2).join(", ")}</em></div><div><span>To pay vendors</span><b>${inr(D.payNow, 0)}</b></div></div></section>
     <footer class="rp-f">Prepared by Nayash Invoice Studio on ${fmtD(todayStr())}. Money in and out are what was recorded in the app; GST figures are a guide for your CA, not a filing.</footer></div>` };
@@ -5579,12 +5581,19 @@ function openForecast(days, fxOpen) {
 
 // --- item rates across vendors: last price and best price for the same item ---
 const itemKey = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const rbName = (n) => String(n || "").replace(/\s*·\s*[\d.,]+\s*(boxes|box|pcs|pc|pieces|nos)\s*$/i, "").trim();
 function rateBook(skipId) {
   const book2 = {};
   vBills().forEach((v) => (v.items || []).forEach((it) => {
     if (v.id === skipId || !it.n || !(num(it.r) > 0)) return;
-    const k = itemKey(it.n), e = (book2[k] = book2[k] || { name: it.n, unit: it.u, buys: [] });
+    const nm = rbName(it.n), k = itemKey(nm), e = (book2[k] = book2[k] || { name: nm, unit: it.u, buys: [] });
     e.buys.push({ r: num(it.r), u: it.u, vendor: v.vendor.name, date: v.date, at: v.at || "" });
+  }));
+  // issued POs count too, until a bill against them carries the real rates
+  Object.values(pos).filter((p) => p.id !== skipId && ["open", "part", "closed"].includes(poState(p)) && !poBills(p).length).forEach((p) => (p.items || []).forEach((it) => {
+    const nm = rbName(it.n); if (!nm || !(num(it.r) > 0)) return;
+    const k = itemKey(nm), e = (book2[k] = book2[k] || { name: nm, unit: it.u, buys: [] });
+    e.buys.push({ r: num(it.r), u: it.u, vendor: p.vendor?.name || "", date: p.date || "", at: p.issuedAt || p.at || "", po: p.no });
   }));
   Object.values(book2).forEach((e) => { e.buys.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at)); e.last = e.buys[0]; e.best = e.buys.reduce((a, b) => (b.r < a.r ? b : a)); });
   return book2;
@@ -5595,7 +5604,7 @@ function itemRow(it, vid) {
   return `<div class="it-r"><textarea class="inp it-n" data-in rows="${Math.min(3, Math.max(1, Math.ceil(String(it.n || "").length / 30)))}" placeholder="Item, e.g. 18 mm BWP ply" aria-label="Item">${esc(it.n || "")}</textarea><input class="inp" data-iq inputmode="decimal" value="${esc(it.q || "")}" placeholder="Qty" aria-label="Quantity"><input class="inp" data-iu value="${esc(it.u || "")}" placeholder="Unit" aria-label="Unit"><input class="inp" data-ir inputmode="decimal" value="${esc(it.r || "")}" placeholder="₹ Rate" aria-label="Rate"><output class="it-amt" aria-label="Line amount">${a ? inr(a, 2) : "—"}</output><button type="button" class="lnk" data-itx aria-label="Remove item">✕</button><div class="it-hint"></div></div>`;
 }
 function rateHint(row, vid, vendor) {
-  const e = rateBook(vid)[itemKey(row.querySelector("[data-in]").value)], h = row.querySelector(".it-hint"), r = num(row.querySelector("[data-ir]").value);
+  const e = rateBook(vid)[itemKey(rbName(row.querySelector("[data-in]").value))], h = row.querySelector(".it-hint"), r = num(row.querySelector("[data-ir]").value);
   if (!e) { h.textContent = ""; h.className = "it-hint"; return; }
   const dear = r > 0 && r > e.best.r * 1.02;
   h.className = "it-hint" + (dear ? " dear" : r > 0 && r <= e.best.r ? " good" : "");
@@ -5605,8 +5614,8 @@ function openRates() {
   const rb = Object.values(rateBook()).sort((a, b) => a.name.localeCompare(b.name));
   openDrawer("Rate book", `<div class="dz-hd"><img src="${nayoPic("blueprint")}" alt=""><div><span>What you've paid, item by item</span><b>${rb.length} item${rb.length === 1 ? "" : "s"}</b><em>Best price and the latest price across your vendors</em></div></div>
     <input class="inp" id="rq" placeholder="Search an item" aria-label="Search items" style="margin-bottom:10px">
-    ${rb.length ? `<div class="rb">${rb.map((e) => `<div class="rb-r" data-q="${esc(e.name.toLowerCase())}"><div><b>${esc(e.name)}</b><span>${e.buys.length} purchase${e.buys.length > 1 ? "s" : ""}</span></div><div class="rb-p"><span class="best">Best ₹${e.best.r.toLocaleString("en-IN")}${e.best.u ? "/" + esc(e.best.u) : ""}</span><em>${esc(e.best.vendor)}</em></div><div class="rb-p"><span class="${e.last.r > e.best.r * 1.02 ? "up" : ""}">Last ₹${e.last.r.toLocaleString("en-IN")}</span><em>${esc(e.last.vendor)} · ${fmtD(e.last.date)}</em></div></div>`).join("")}</div>`
-      : `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>No rates yet. Add items with rates on vendor bills and they'll collect here.</div></div>`}
+    ${rb.length ? `<div class="rb">${rb.map((e) => `<div class="rb-r" data-q="${esc(e.name.toLowerCase())}"><div><b>${esc(e.name)}</b><span>${e.buys.length} purchase${e.buys.length > 1 ? "s" : ""}</span></div><div class="rb-p"><span class="best">Best ₹${e.best.r.toLocaleString("en-IN")}${e.best.u ? "/" + esc(e.best.u) : ""}</span><em>${esc(e.best.vendor)}</em></div><div class="rb-p"><span class="${e.last.r > e.best.r * 1.02 ? "up" : ""}">Last ₹${e.last.r.toLocaleString("en-IN")}</span><em>${esc(e.last.vendor)} · ${e.last.po ? esc(e.last.po) : fmtD(e.last.date)}</em></div></div>`).join("")}</div>`
+      : `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>No rates yet. Items on issued purchase orders and vendor bills collect here.</div></div>`}
     <button type="button" class="btn" id="rBack" style="margin-top:10px">Back to bills</button>`);
   $("#rq").oninput = (e) => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".rb-r").forEach((r) => (r.hidden = !r.dataset.q.includes(q))); };
   $("#rBack").onclick = () => openPay();
@@ -5649,6 +5658,7 @@ function heldBack() {
   const paid = Object.values(book).filter((b) => b.status === "paid" && ["tax", "proforma", "demand"].includes(b.type));
   const ret = paid.filter((b) => calc(b).ret > 0 && !b.retPaidOn).map((b) => ({ b, amt: calc(b).ret, due: b.retBy || "" }));
   const tds = paid.filter((b) => calc(b).tds > 0 && !b.tdsCert).map((b) => { const d = new Date((b.paidOn || b.date) + "T12:00:00"), q = Math.floor(((d.getMonth() + 9) % 12) / 3) + 1; return { b, amt: calc(b).tds, q: `Q${q} ${fyOf(b.paidOn || b.date)}` }; });
+  Object.values(book).filter((r) => r.type === "receipt" && num(r.tdsCut) > 0 && !r.tdsCert && r.status !== "cancelled").forEach((r) => { const d = new Date((r.paidOn || r.date) + "T12:00:00"), q = Math.floor(((d.getMonth() + 9) % 12) / 3) + 1; tds.push({ b: { ...r, client: (book[r.forDoc] || r).client }, amt: num(r.tdsCut), q: `Q${q} ${fyOf(r.paidOn || r.date)}` }); });
   return { ret, tds };
 }
 async function markDoc(id, patch) { const d = { ...book[id], ...patch }; book[id] = d; LS.set("ng.book", book); if (doc.id === id) Object.assign(doc, patch); if (db) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: d }); } catch {} }
@@ -5754,7 +5764,7 @@ const receiptsFor = (id) => Object.values(book).filter((b) => b.type === "receip
 const creditKey = (d) => d.contractId || "n:" + String(d.client?.name || "").trim().toLowerCase();
 function settleView(id) { // applies receipts in date order: first to the bill, the rest is extra
   const b = book[id], due = b ? calc(b).net : 0; let applied = 0; const rows = [];
-  receiptsFor(id).forEach((r) => { const amt = calc(r).total, take = Math.max(0, Math.min(amt, r2(due - applied))); applied = r2(applied + take); rows.push({ r, amt, take, extra: r2(amt - take) }); });
+  receiptsFor(id).forEach((r) => { const amt = r2(calc(r).total + num(r.tdsCut)), take = Math.max(0, Math.min(amt, r2(due - applied))); applied = r2(applied + take); rows.push({ r, amt, take, extra: r2(amt - take) }); });
   return { due, applied, left: r2(due - applied), rows };
 }
 async function settle(id) {
@@ -5777,8 +5787,8 @@ function creditAvail(key, exceptId) { // extra money a client sent, not yet used
 // --- GST on client advances: due when the money arrives, adjusted when the tax invoice goes out ---
 function receiptExtra(r) { // the part of a receipt that's more than what was due on its bill
   const src = r.forDoc && book[r.forDoc]; if (!src || !src.items) return 0;
-  const before = receiptsFor(src.id).filter((x) => x.id !== r.id && ((x.paidOn || x.date) + (x.savedAt || "")) <= ((r.paidOn || r.date) + (r.savedAt || "~"))).reduce((a, x) => a + calc(x).total, 0);
-  return Math.max(0, r2(calc(r).total - Math.max(0, calc(src).net - before)));
+  const before = receiptsFor(src.id).filter((x) => x.id !== r.id && ((x.paidOn || x.date) + (x.savedAt || "")) <= ((r.paidOn || r.date) + (r.savedAt || "~"))).reduce((a, x) => a + calc(x).total + num(x.tdsCut), 0);
+  return Math.max(0, Math.min(calc(r).total, r2(calc(r).total + num(r.tdsCut) - Math.max(0, calc(src).net - before))));
 }
 function advTax(gross, intra) { const tx = r2(gross / 1.18), g = r2(gross - tx), c = intra ? r2(g / 2) : 0; return { gross: r2(gross), taxable: tx, gst: g, cgst: c, sgst: intra ? r2(g - c) : 0, igst: intra ? 0 : g }; }
 const intraOf = (d) => String(d?.client?.state || co.state).slice(0, 2) === String(co.state || "27").slice(0, 2);
@@ -5820,10 +5830,21 @@ function recordPayment(bill, pre = {}) {
     <div class="fl"><label for="rpD">Received on</label><input class="inp" id="rpD" type="date" value="${pre.d || todayStr()}"></div>
     <div class="fl"><label for="rpM">How</label><select class="inp" id="rpM">${["Bank transfer", "UPI", "Cheque", "Cash"].map((m) => `<option>${m}</option>`).join("")}</select></div>
     <div class="fl" style="grid-column:1/-1"><label for="rpR">UTR / cheque no.</label><input class="inp" id="rpR" value="${esc(pre.r || "")}"></div></div>
+    ${bill.tds ? "" : `<div class="rp-tds" id="rpTds"><button type="button" class="rt-tg" id="rtOn" aria-expanded="false"><i>TDS</i><span><b>Client deducted TDS?</b><em>Enter it here with their challan. The bill is settled in full.</em></span><s>+</s></button>
+      <div class="rt-b" id="rtB" hidden><div class="rt-ch">${[1, 2, 10].map((p) => `<button type="button" data-rt="${p}">${p}%</button>`).join("")}<span>of ${money(r2(def * calc(bill).taxable / (calc(bill).total || 1)))} · this payment before GST</span></div>
+      <div class="grid2"><div class="fl"><label for="rtA">TDS amount (₹)</label><input class="inp" id="rtA" inputmode="decimal"></div><div class="fl"><label for="rtR">Challan / Form 16A no.</label><input class="inp" id="rtR" placeholder="BSR, challan no. or CIN"></div></div></div></div>`}
     <div class="rp-note" id="rpNote"></div>
     <div class="rp-cash" id="rpCash" hidden></div>
     <div class="msg" id="rpMsg"></div><button class="btn red" type="button" id="rpGo" style="width:100%;justify-content:center">Slide to record</button>`);
-  const note = () => { const a = num($("#rpA").value); $("#rpNote").innerHTML = !a ? "" : a > def + 0.009 ? `<b>${money(r2(a - def))} more than the bill.</b> The bill will be marked paid and the extra kept as ${esc(bill.client.name || "the client")}'s advance, taken off their next bill. GST on the extra is shown on the receipt.` : a < def - 0.5 ? `<b>Part payment.</b> ${money(r2(def - a))} will still be due on this bill.` : `<b>Pays the bill in full.</b>`; };
+  const tdsV = () => num($("#rtA")?.value);
+  if ($("#rtOn")) {
+    let lastAuto = String(def || "");
+    const setA = () => { const want = String(r2(Math.max(0, def - tdsV()))); if ($("#rpA").value === lastAuto || !$("#rpA").value) { $("#rpA").value = want; lastAuto = want; } note(); cashCheck(); };
+    $("#rtOn").onclick = () => { const on = $("#rtB").hidden; $("#rtB").hidden = !on; $("#rpTds").classList.toggle("on", on); $("#rtOn").setAttribute("aria-expanded", on); if (!on) { $("#rtA").value = ""; setA(); } else $("#rtA").focus(); };
+    $("#rtB").querySelectorAll("[data-rt]").forEach((x) => (x.onclick = () => { $("#rtA").value = String(r2(r2(def * calc(bill).taxable / (calc(bill).total || 1)) * num(x.dataset.rt) / 100)); $("#rtB").dataset.rate = x.dataset.rt; $("#rtB").querySelectorAll("[data-rt]").forEach((y) => y.classList.toggle("on", y === x)); setA(); }));
+    $("#rtA").oninput = () => { delete $("#rtB").dataset.rate; $("#rtB").querySelectorAll("[data-rt]").forEach((y) => y.classList.remove("on")); setA(); };
+  }
+  const note = () => { const a = r2(num($("#rpA").value) + tdsV()); $("#rpNote").innerHTML = !a ? "" : a > def + 0.009 ? `<b>${money(r2(a - def))} more than the bill.</b> The bill will be marked paid and the extra kept as ${esc(bill.client.name || "the client")}'s advance, taken off their next bill. GST on the extra is shown on the receipt.` : a < def - 0.5 ? `<b>Part payment.</b> ${money(r2(def - a))} will still be due on this bill.` : `<b>Pays the bill in full.</b>`; };
   const cashCheck = () => { // returns a reason to block, or ""
     const box = $("#rpCash"), cash = $("#rpM").value === "Cash"; box.hidden = !cash; $("#rpR").closest(".fl").style.display = cash ? "none" : "";
     if (!cash) return "";
@@ -5839,10 +5860,11 @@ function recordPayment(bill, pre = {}) {
     const a = num($("#rpA").value); if (!(a > 0)) return ($("#rpMsg").textContent = "Enter the amount received.");
     const stop = cashCheck(); if (stop) return ($("#rpMsg").textContent = "This cash payment would break the ₹2 lakh limit. Take it by bank transfer or UPI.");
     const r = receiptFor(bill); r.mode = $("#rpM").value; r.paidOn = $("#rpD").value || todayStr(); r.date = r.paidOn; r.paidRef = r.mode === "Cash" ? "Cash" : $("#rpR").value.trim();
+    const tc = tdsV(); if (tc > 0) { if (tc >= a + tc) return ($("#rpMsg").textContent = "TDS can't be more than the payment."); r.tdsCut = r2(tc); r.tdsRate = $("#rtB").dataset.rate || ""; r.tdsRef = $("#rtR").value.trim(); }
     r.items[0].r = String(a); r.items[0].d = receiptLine(r); r.status = "paid";
     doc = r; dirty = true; closeDrawer(); await saveDoc(); if (pre.claim) dropClaim(pre.claim); moneyStamp(a, bill.client.name);
     const after = settleView(bill.id), mine = after.rows.find((x) => x.r.id === doc.id);
-    openDrawer("Payment saved", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(bill.client.name || "")}</span><b>${money(a)} received</b><em>${after.left > 0.5 ? `${money(after.left)} still due on ${esc(bill.no)}` : `${esc(bill.no)} is fully paid`}${mine?.extra > 0.009 ? ` · ${money(mine.extra)} kept as advance` : ""}</em></div></div>
+    openDrawer("Payment saved", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(bill.client.name || "")}</span><b>${money(a)} received</b>${num(doc.tdsCut) > 0 ? ` <em>+ ${money(num(doc.tdsCut))} TDS</em>` : ""}<em>${after.left > 0.5 ? `${money(after.left)} still due on ${esc(bill.no)}` : `${esc(bill.no)} is fully paid`}${mine?.extra > 0.009 ? ` · ${money(mine.extra)} kept as advance` : ""}</em></div></div>
       <div class="sub" style="margin-bottom:10px">Receipt ${esc(doc.no)} is ready below. Download it or send it on WhatsApp.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="rpPdf">Download receipt</button><button class="btn" type="button" id="rpBack">Back to the bill</button><button class="btn" type="button" data-close>Done</button></div>`);
     $("#rpPdf").onclick = () => { closeDrawer(); $("#bPdf").click(); };
@@ -5958,17 +5980,18 @@ function caPack(m) {
   const VP = vBills().flatMap((v) => (v.pays || []).filter((x) => inP(x.date) && x.mode !== ADJ).map((x) => ({ v, x }))).sort((a, b) => a.x.date.localeCompare(b.x.date));
   const AD = advances().filter((a) => inP(a.date));
   const TD = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft" && inP(b.date) && calc(b).tds > 0);
+  const TR = Object.values(book).filter((r) => r.type === "receipt" && num(r.tdsCut) > 0 && inP(r.paidOn || r.date));
   const SE = vBills().filter((v) => v.site && inP(v.date));
   const VT = vBills().flatMap((v) => (v.pays || []).filter((x) => inP(x.date) && num(x.tds) > 0).map((x) => ({ v, x }))).sort((a, b) => a.x.date.localeCompare(b.x.date)), DP = (co.tdsDep || []).filter((d) => inP(d.date));
   const OW = owed(), TP = toPay();
   const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
   sheets[0].rows.unshift(["Nayash Group: monthly pack for the CA", m.label], ["Made on", fmtD(todayStr())], []);
-  sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum(TD.map((b) => calc(b).tds))], ["TDS deducted from vendors", sum(VT.map((o) => num(o.x.tds)))], ["TDS deposited", sum(DP.map((d) => num(d.amt)))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
+  sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum([...TD.map((b) => calc(b).tds), ...TR.map((r) => num(r.tdsCut))])], ["TDS deducted from vendors", sum(VT.map((o) => num(o.x.tds)))], ["TDS deposited", sum(DP.map((d) => num(d.amt)))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
   sheets.push(
     { name: "Receipts", w: [14, 18, 26, 26, 20, 16, 20, 14, 14], rows: [["Date", "Receipt no.", "Client", "Project", "Against bill", "Mode", "UTR / ref", "Amount", "Kept as advance"], ...R.map((r) => { const b = book[r.forDoc] || r; return [fmtD(r.paidOn || r.date), r.no, b.client.name || "", b.project || "", book[r.forDoc]?.no || "", isCash(r) ? "Cash" : r.mode || "Bank", r.paidRef || "", calc(r).total, num(r.excess) || ""]; })] },
     { name: "Vendor payments", w: [14, 26, 20, 16, 24, 18, 14, 18, 14], rows: [["Date", "Vendor", "Vendor GSTIN", "Bill no.", "Project", "Category", "Mode", "UTR / ref", "Amount"], ...VP.map(({ v, x }) => [fmtD(x.date), v.vendor.name, v.vendor.gstin || "", v.no || "", projName(v.contractId), v.cat || "", x.mode, x.ref || "", num(x.amt)]), ...AD.map((a) => [fmtD(a.date), a.vendor.name, a.vendor.gstin || "", "Advance", projName(a.contractId), "", a.mode || "", a.ref || "", num(a.amount)])] },
     { name: "TDS from vendors", w: [14, 26, 14, 26, 14, 16, 14, 8, 14], rows: [["Date", "Vendor", "PAN", "Type", "Bill no.", "Paid to vendor", "TDS base", "Rate %", "TDS"], ...VT.map(({ v, x }) => [fmtD(x.date), v.vendor.name, tdsOf(v.vendor.name)?.pan || "NO PAN", TDS_K[x.tdsKind]?.label || "", v.no || "", num(x.amt), num(x.tdsBase), num(x.tdsRate), num(x.tds)]), [], ["TDS deposits"], ["Date", "For month", "Challan / CIN", "Amount"], ...DP.map((d) => [fmtD(d.date), d.month, d.ref || "", num(d.amt)])] },
-    { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds])] },
+    { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14, 22], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted", "Challan / Form 16A"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds, ""]), ...TR.map((r) => { const b = book[r.forDoc] || r; return [b.no || r.ref || "", fmtD(r.paidOn || r.date), b.client.name || "", b.client.gstin || "", calc(b).total || "", num(r.tdsCut), r.tdsRef || ""]; })] },
     { name: "Site expenses", w: [14, 18, 26, 20, 24, 10, 14, 40], rows: [["Date", "Logged by", "Project", "Category", "Paid to", "Mode", "Amount", "Note"], ...SE.map((v) => [fmtD(v.date), v.site.by, projName(v.contractId), v.cat, v.vendor.name, v.pays?.[0]?.mode || "Cash", num(v.amount), v.note || ""])] },
     { name: "To collect (today)", w: [20, 14, 14, 26, 26, 14, 10], rows: [["Bill", "Date", "Due", "Client", "Project", "Amount due", "Days late"], ...OW.map((o) => [o.b.no, fmtD(o.b.date), o.b.due ? fmtD(o.b.due) : "", o.b.client.name || "", o.b.project || "", r2(o.amt), Math.max(0, o.days)])] },
     { name: "To pay (today)", w: [26, 16, 14, 14, 24, 14, 10], rows: [["Vendor", "Bill no.", "Date", "Due", "Project", "Balance", "Days late"], ...TP.map((o) => [o.v.vendor.name, o.v.no || "", fmtD(o.v.date), o.v.due ? fmtD(o.v.due) : "", projName(o.v.contractId), o.bal, Math.max(0, o.days)])] });
@@ -6394,6 +6417,15 @@ body.client{background:var(--bg)}
 .paychq.in{box-shadow:inset 0 -3px 0 #1f8f4e}
 .inp.big{font-size:22px;font-weight:300;padding:12px}
 .rp-note{font-size:12.5px;margin:8px 0;padding:8px 10px;background:var(--bg);border-left:3px solid #1f8f4e}.rp-note:empty{display:none}
+.rp-tds{margin:10px 0 4px;border:1.5px dashed color-mix(in srgb,var(--ink) 28%,transparent);border-radius:16px;background:var(--chip);overflow:clip}
+.rp-tds.on{border-style:solid;border-color:#b8862b;background:color-mix(in srgb,#b8862b 8%,var(--chip))}
+.rt-tg{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 14px}
+.rt-tg i{font-style:normal;font:800 11px/1 inherit;letter-spacing:.12em;color:#b8862b;border:2px solid #b8862b;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;transform:rotate(-12deg);box-shadow:inset 0 0 0 3px var(--chip),inset 0 0 0 4px #b8862b}
+.rt-tg b{display:block;font-size:14px}.rt-tg em{display:block;font-style:normal;font-size:12px;opacity:.7;margin-top:2px}
+.rt-tg s{text-decoration:none;font-size:22px;opacity:.6;transition:transform .2s}.rp-tds.on .rt-tg s{transform:rotate(45deg)}
+.rt-b{padding:0 14px 12px}.rt-ch{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.rt-ch button{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);font-weight:700;font-size:13px}
+.rt-ch button.on{background:#b8862b;border-color:#b8862b;color:#fff}.rt-ch span{font-size:12px;opacity:.65}
 .rp-cash{margin:8px 0;padding:10px 12px;border:1.5px solid #1f8f4e;background:color-mix(in srgb,#1f8f4e 7%,transparent);display:grid;gap:6px;font-size:12.5px}
 .rp-cash.near{border-color:#e0a42b;background:color-mix(in srgb,#e0a42b 10%,transparent)}.rp-cash.stop{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}.rp-cash.stop b{color:var(--red)}
 .rc-bar{height:8px;background:#e6ded6;position:relative}.rc-bar i{position:absolute;left:0;top:0;bottom:0;background:#1f8f4e}.rp-cash.near .rc-bar i{background:#e0a42b}.rp-cash.stop .rc-bar i{background:var(--red)}
