@@ -237,7 +237,7 @@ select.f{appearance:none;cursor:pointer}
 .wl b{flex:none;width:20px;height:20px;background:#1f8f4e;color:#fff;display:grid;place-items:center;font-size:11px}
 .wl em{font-style:normal;font-weight:600;overflow-wrap:anywhere}
 .wa{background:#1f8f4e;border-color:#1f8f4e;color:#fff;width:100%;justify-content:center}
-.msg{font-size:12.5px;min-height:18px;color:var(--sub)}
+.msg{font-size:12.5px;min-height:18px;color:var(--sub)}#dBody{grid-auto-rows:max-content}
 .inp{width:100%;border:1px solid var(--line);background:transparent;padding:9px 10px;font-size:16px;min-height:42px}
 </style>
   <aside class="side">
@@ -5004,7 +5004,7 @@ function payForm(v0, fromPO) {
     Object.assign(v, { poId: fromPO.id, vendor: { ...fromPO.vendor }, contractId: fromPO.contractId, cat: fromPO.cat, items: poLines(fromPO).map((l) => ({ n: l.n, q: Math.max(0, r2(num(l.q) - (left[itemKey(l.n)] || 0))) || "", u: l.u, r: l.r })).filter((it) => it.q), note: `Against ${fromPO.no}` }); }
   const openPOsFor = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p)) || p.id === v.poId);
   const f = (id, l, val, ph = "", type = "text", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(l)}</label><input class="inp" id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${type === "text" && /Amt|Gst/.test(id) ? 'inputmode="decimal"' : ""}></div>`;
-  payForm.ok = payForm.hint = false;
+  payForm.ok = payForm.hint = payForm.ai = payForm.nayoOk = false; payForm.notes = [];
   openDrawer(v0 ? "Edit vendor bill" : "Add a vendor bill", `<div class="bill-slip"><div class="bs-top"><span>Vendor bill</span><img src="${nayoPic("blueprint")}" alt=""></div>
     ${openPOsFor.length ? `<div class="fl po-pick"><label for="pPo">Against purchase order</label><select class="inp" id="pPo"><option value="">No PO</option>${openPOsFor.map((p) => `<option value="${esc(p.id)}" ${p.id === v.poId ? "selected" : ""}>${esc(p.no)} · ${esc(p.vendor.name)} · ${lakh(poTotal(p).total - poBilled(p))} left</option>`).join("")}</select></div>` : ""}
     <div class="grid2">${f("pV", "Vendor", v.vendor.name, "Shree Plywood & Hardware", "text", 1)}${f("pPh", "Vendor WhatsApp", v.vendor.phone)}${f("pG", "Vendor GSTIN", v.vendor.gstin, "For GST input credit")}
@@ -5050,11 +5050,19 @@ function payForm(v0, fromPO) {
     payForm.ok = false; if (issues.length) v.poOver = issues; else delete v.poOver;
     if (!v.poId && !v0) { const op = Object.values(pos).find((p) => ["open", "part"].includes(poState(p)) && p.vendor.name.toLowerCase() === v.vendor.name.toLowerCase()); if (op && !payForm.hint) { payForm.hint = true; $("#pMsg").innerHTML = `<div class="paywarn"><b>${esc(v.vendor.name)} has ${esc(op.no)} open.</b><span>Pick it under "Against purchase order" to check this bill against it, or tap Save again to save without a PO.</span></div>`; $("#pGo").textContent = "Save without PO"; return; } }
     payForm.hint = false;
+    if (window.NIS_AI && !payForm.ai) { const go = $("#pGo"), was = go.textContent; go.disabled = true; go.textContent = "NAYO is checking…"; $("#pMsg").innerHTML = `<div class="nck wait"><img src="${nayoPic("think")}" alt=""><span>NAYO is checking this bill against ${v.poId ? esc(pos[v.poId].no) + ", " : ""}your rates and GST…</span></div>`;
+      const R = await nayoCheck(v); go.disabled = false; go.textContent = was;
+      const hi = R.issues.some((x) => x.lvl === 2); payForm.notes = hi ? [] : R.issues.map((x) => x.text);
+      if (hi) { payForm.ai = true;
+        $("#pMsg").innerHTML = `<div class="nck ${hi ? "hi" : ""}"><div class="nck-h"><img src="${nayoPic(hi ? "think" : "point")}" alt=""><div><span>NAYO checked this bill${R.ai ? "" : " (offline rules only)"}</span><b>${R.issues.length} thing${R.issues.length > 1 ? "s" : ""} to look at</b></div><i class="nck-st">${hi ? "CHECK" : "NOTE"}</i></div><ul>${R.issues.map((x) => `<li class="l${x.lvl}">${esc(x.text)}</li>`).join("")}</ul><em>Fix it above, or tap Save anyway.</em></div>`;
+        go.textContent = "Save anyway"; $("#pMsg").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+      $("#pMsg").innerHTML = ""; payForm.nayoOk = R.ai && !payForm.notes.length; }
+    payForm.ai = false;
     const k = contracts[v.contractId], before = k ? profitOf(k) : null;
     v.at = v.at || new Date().toISOString();
     await savePay(v); openPay();
     const warn = k && budgetAlert(k, before, v.cat), av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0);
-    if (v.poOver) say(`Saved, flagged against ${pos[v.poId].no}: ${v.poOver[0]}.`); else say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : `Bill from ${v.vendor.name} saved.`));
+    if (v.poOver) say(`Saved, flagged against ${pos[v.poId].no}: ${v.poOver[0]}.`); else say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : payForm.nayoOk ? `NAYO checked it, all good. Bill from ${v.vendor.name} saved.` : payForm.notes?.length ? `Saved. NAYO noted: ${payForm.notes[0]}${payForm.notes.length > 1 ? ` (+${payForm.notes.length - 1} more)` : ""}` : `Bill from ${v.vendor.name} saved.`));
   };
   if ($("#pDel")) { let armed = false; $("#pDel").onclick = async () => { if (!armed) { armed = true; $("#pDel").textContent = "Tap again to delete"; $("#pDel").classList.add("red"); setTimeout(() => { armed = false; if ($("#pDel")) { $("#pDel").textContent = "Delete bill"; $("#pDel").classList.remove("red"); } }, 4000); return; } await delPay(v.id); openPay(); say("Bill deleted."); }; }
 }
@@ -5316,6 +5324,7 @@ function drawHome(fresh) {
   el.innerHTML = `<div class="hm-sc"><div class="hm">
     <header class="hm-top"><div><span>${new Date(t + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</span><b>${hi}${esc(who)}</b></div>
       <div class="hm-ic">${window.NIS_PUSH ? `<button type="button" data-hm="alerts" aria-label="Phone alerts">🔔</button>` : ""}<button type="button" data-hm="new" aria-label="New bill">＋</button><button type="button" data-hm="saved" aria-label="Saved bills">▤</button><button type="button" data-hm="studio" aria-label="Open the studio">✎</button></div></header>
+    ${window.NIS_AI ? `<button type="button" class="hm-ask" data-hm="ask"><img src="${nayoPic("point")}" alt=""><span><b>Ask NAYO</b><em>“What's still owed on 1402?”</em></span><i>✦</i></button>` : ""}
     <div class="hm-tk"><button type="button" data-hm="saved"><b class="g" data-v="${inMonth}">${lakh(isNew ? 0 : inMonth)}</b><span>In this month</span></button><button type="button" data-hm="dues"><b data-v="${coming}">${lakh(isNew ? 0 : coming)}</b><span>Coming</span></button><button type="button" data-hm="pay"><b class="r" data-v="${out}">${lakh(isNew ? 0 : out)}</b><span>To pay</span></button></div>
     ${ks.length ? `<div class="hm-car" id="hmCar">${ks.map((k, i) => homeCard(k, i, I)).join("")}</div><div class="hm-dots">${ks.map((k, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>`
       : `<div class="hm-empty"><img src="${nayoPic("blueprint")}" alt=""><div><b>No projects yet</b><span>Add a contract in the studio and it appears here as a card.</span></div></div>`}
@@ -5339,7 +5348,7 @@ function drawHome(fresh) {
     const hk = e.target.closest("[data-hk]"); if (hk) return openProject(hk.dataset.hk);
     const m = e.target.closest("[data-mv]"); if (m) { const x = HOME.mv[+m.dataset.mv]; if (x) { x.go(); leave(); } return; }
     const b = e.target.closest("[data-hm]"); if (!b) return;
-    ({ new: () => { closeHome(); $("#bNew").click(); }, saved: () => $("#bBook").click(), studio: closeHome, alerts: openAlerts, dues: openDues, pay: () => openPay(), pulse: openPulse, in: () => openPayDesk("in"), out: () => openPayDesk("out") })[b.dataset.hm]?.();
+    ({ new: () => { closeHome(); $("#bNew").click(); }, saved: () => $("#bBook").click(), studio: closeHome, alerts: openAlerts, ask: () => openAsk(), dues: openDues, pay: () => openPay(), pulse: openPulse, in: () => openPayDesk("in"), out: () => openPayDesk("out") })[b.dataset.hm]?.();
   };
   el.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-hk]")) { e.preventDefault(); openProject(e.target.dataset.hk); } };
 }
@@ -5619,6 +5628,82 @@ function openRates() {
     <button type="button" class="btn" id="rBack" style="margin-top:10px">Back to bills</button>`);
   $("#rq").oninput = (e) => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".rb-r").forEach((r) => (r.hidden = !r.dataset.q.includes(q))); };
   $("#rBack").onclick = () => openPay();
+}
+// --- NAYO, the AI: ask anything about the books; checks vendor bills before they're saved (hosted app, online only) ---
+const gstinOk = (g) => { const C = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"; g = String(g || "").toUpperCase(); if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return false;
+  let s = 0; for (let i = 0; i < 14; i++) { const p = C.indexOf(g[i]) * (i % 2 ? 2 : 1); s += Math.floor(p / 36) + (p % 36); } return C[(36 - (s % 36)) % 36] === g[14]; };
+function billRules(v) { // the app's own checks on a vendor bill; returns [{lvl, text}]
+  const out = [], add = (lvl, text) => out.push({ lvl, text }), amt = num(v.amount), g = num(v.gst), gi = v.vendor.gstin, t = todayStr();
+  if (gi && !gstinOk(gi)) add(2, `GSTIN ${gi} isn't valid: its check digit doesn't match. Input credit on a wrong GSTIN gets rejected.`);
+  if (gi && gstinOk(gi) && !(g > 0)) add(1, `${v.vendor.name} is GST-registered but no GST is entered. Add the GST in it so you can claim the credit.`);
+  if (!gi && g > 0) add(2, `${money(g)} GST can't be claimed without ${v.vendor.name}'s GSTIN.`);
+  if (g > 0 && amt > g) { const pct = g / (amt - g) * 100; if (![5, 12, 18, 28, 3, 0.25].some((x) => Math.abs(pct - x) < 0.6)) add(1, `GST is ${pct.toFixed(1)}% of the value. Usual rates are 5, 12, 18 or 28%.`); }
+  if (g > 0 && gi && gstinOk(gi) && gi.slice(0, 2) !== String(co.gstin || "27").slice(0, 2)) add(1, `${v.vendor.name} is outside Maharashtra, so the bill should show IGST, not CGST + SGST.`);
+  const S = r2((v.items || []).reduce((a, it) => a + num(it.q) * num(it.r), 0));
+  if (S > 0 && amt > 0) { const rate = g > 0 && amt > g ? g / (amt - g) : 0.18; if (Math.abs(S - amt) > amt * 0.01 && Math.abs(S * (1 + rate) - amt) > amt * 0.01) add(1, `Items add up to ${money(S)}${Math.abs(S * (1 + rate) - amt) < Math.abs(S - amt) ? ` (${money(r2(S * (1 + rate)))} with GST)` : ""} but the bill says ${money(amt)}.`); }
+  const rb = rateBook(v.id); (v.items || []).forEach((it) => { const e = rb[itemKey(rbName(it.n))]; if (e && num(it.r) > e.best.r * 1.02) add(1, `${rbName(it.n)}: ₹${num(it.r).toLocaleString("en-IN")} against your best ₹${e.best.r.toLocaleString("en-IN")} from ${e.best.vendor}.`); });
+  const same = vBills().filter((x) => x.id !== v.id && vKey(x.vendor.name) === vKey(v.vendor.name));
+  const rep = same.find((x) => Math.abs(num(x.amount) - amt) < 1 && Math.abs((new Date(x.date) - new Date(v.date)) / 864e5) <= 45); if (rep) add(2, `${v.vendor.name} already has a bill for ${money(num(rep.amount))} on ${fmtD(rep.date)} (${rep.no || "no number"}). Make sure this isn't the same bill twice.`);
+  const oldG = same.map((x) => x.vendor.gstin).find((x) => x); if (gi && oldG && oldG !== gi) add(1, `Earlier bills from ${v.vendor.name} had GSTIN ${oldG}.`);
+  if (v.date > t) add(2, `The bill date ${fmtD(v.date)} is in the future.`);
+  else if (v.date < addDays(t, -180) && g > 0) add(1, `The bill is over 6 months old. Check with your CA that the GST credit can still be claimed.`);
+  if (!v.no) add(1, "No bill number. GST credit needs the vendor's bill number.");
+  if (!v.contractId && !v.direct) add(1, "Not linked to a project, so it won't count in any project's profit.");
+  return out.slice(0, 8);
+}
+async function nayoCheck(v) { // the app's rules + NAYO's review; returns { issues, ai }
+  const found = billRules(v); if (!window.NIS_AI) return { issues: found, ai: false };
+  const po = pos[v.poId], rb = rateBook(v.id);
+  const ctx = { bill: { vendor: v.vendor, no: v.no, date: v.date, amount: v.amount, gst: v.gst, cat: v.cat, project: projName(v.contractId), items: v.items },
+    po: po ? { no: po.no, date: po.date, gstIncluded: !!po.incl, items: (po.items || []).map((it) => ({ n: it.n, q: it.q, u: it.u, r: it.r })), alreadyBilled: poBilled(po) } : null,
+    history: vBills().filter((x) => x.id !== v.id && vKey(x.vendor.name) === vKey(v.vendor.name)).slice(-5).map((x) => ({ no: x.no, date: x.date, amount: x.amount, gst: x.gst, gstin: x.vendor.gstin, items: (x.items || []).slice(0, 20) })),
+    rates: (v.items || []).map((it) => rb[itemKey(rbName(it.n))]).filter(Boolean).map((e) => ({ item: e.name, best: e.best.r, bestFrom: e.best.vendor, last: e.last.r, unit: e.unit })), found: found.map((x) => x.text) };
+  try { const r = await window.NIS_AI("check", { ctx }, 20000); return { issues: [...found, ...(r.issues || [])], ai: true }; } catch (e) { return { issues: found, ai: false, err: e.message }; }
+}
+function aiDigest() {
+  const P = (k) => profitOf(k), pn = (id) => contracts[id]?.title || "";
+  const bills = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft").map((b) => { const c = calc(b), s = settleView(b.id); return { id: b.id, no: b.no, type: TYPES[b.type].name, date: b.date, due: b.due, client: b.client.name, project: pn(b.contractId) || b.project || "", total: c.total, netAfterTdsRetention: c.net, received: s.applied, left: s.left, status: b.status }; });
+  const receipts = Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled").map((r) => ({ id: r.id, no: r.no, date: r.paidOn || r.date, client: (book[r.forDoc] || r).client.name, against: book[r.forDoc]?.no || r.ref || "", amount: calc(r).total, tdsCut: num(r.tdsCut) || 0, mode: r.mode || "", ref: r.paidRef || "" }));
+  const vb = vBills().map((v) => ({ id: v.id, vendor: v.vendor.name, no: v.no, date: v.date, due: v.due, project: pn(v.contractId) || "General", category: v.cat, amount: num(v.amount), gst: num(v.gst), paid: r2(paidOf(v)), balance: r2(num(v.amount) - paidOf(v)), items: (v.items || []).slice(0, 30).map((it) => `${it.n} | ${it.q} ${it.u} @ ${it.r}`) }));
+  const vpay = vBills().flatMap((v) => (v.pays || []).map((x) => ({ date: x.date, vendor: v.vendor.name, bill: v.no || (v.direct ? "direct" : ""), project: pn(v.contractId), amount: num(x.amt), tds: num(x.tds) || 0, mode: x.mode, ref: x.ref || "" })));
+  const P0 = Object.values(pos).filter((p) => p.status !== "draft").map((p) => ({ id: p.id, no: p.no, vendor: p.vendor.name, date: p.date, need: p.need, state: poState(p), project: pn(p.contractId), total: poTotal(p).total, billed: poBilled(p), items: (p.items || []).slice(0, 40).map((it) => `${it.n} | ${it.q} ${it.u} @ ${it.r}`) }));
+  const rates = Object.values(rateBook()).map((e) => ({ item: e.name, unit: e.unit, best: e.best.r, bestFrom: e.best.vendor, last: e.last.r, lastFrom: e.last.vendor, lastDate: e.last.date }));
+  const projects = Object.values(contracts).filter((k) => !k.archived).map((k) => { const p = P(k); return { id: k.id, title: k.title, client: k.client?.name || "", contractValueBeforeGst: p.value, billedTaxInvoices: p.billed, billedIncludingProformas: p.raised, received: p.recd, spentBeforeGst: p.cost, spentByCategoryBeforeGst: p.byCat, budgetByCategory: p.bud, marginSoFar: p.margin, projectedMarginPct: p.projPct, targetMarginPct: p.target, vendorBillsUnpaid: p.dueOut, unbilledExtraWorkCost: p.extraCost, openPurchaseOrdersNotYetBilled: r2(Object.values(pos).filter((o) => o.contractId === k.id && ["open", "part"].includes(poState(o))).reduce((x, o) => x + poTotal(o).total - poBilled(o), 0)) }; });
+  const ym = todayStr().slice(0, 7), R = reportData(ym);
+  return { today: todayStr(), company: co.name, bankBalanceNow: cashToday(), thisMonth: { moneyIn: R.moneyIn, moneyOut: R.moneyOut, billed: R.billed, gstOnSales: R.gstOut, gstInputCredit: R.itc }, toCollect: owed().map((o) => ({ bill: o.b.no, client: o.b.client.name, amount: o.amt, daysLate: Math.max(0, o.days) })), toPayVendors: toPay().map((o) => ({ vendor: o.v.vendor.name, bill: o.v.no, balance: o.bal, daysLate: Math.max(0, o.days) })), projects, clientBills: bills, receipts, vendorBills: vb, vendorPayments: vpay, purchaseOrders: P0, rateBook: rates, vendorAdvances: advances().map((a) => ({ date: a.date, vendor: a.vendor?.name || a.vendor, amount: num(a.amount), left: advLeft(a), project: pn(a.contractId) })), tdsToDeposit: tdsPending().map((o) => ({ month: o.m, amount: o.left, due: o.due })) };
+}
+const ASK = { h: [] };
+function askChips() {
+  const O = owed()[0], k = Object.values(contracts).find((x) => !x.archived), v = vBills().slice(-1)[0], it = Object.values(rateBook())[0];
+  return [O && `What's ${O.b.client.name.replace(/^(Mr|Mrs|Ms|Dr)\.?\s*/i, "").split(" ")[0]} still owing?`, k && `How much have we spent on ${k.title.split(",")[0]}?`, "What do I need to pay this week?", it && `Best rate for ${it.name.split(/[-·(]/)[0].trim().slice(0, 28)}?`, v && `What have we paid ${v.vendor.name} so far?`, "How much came in this month?"].filter(Boolean).slice(0, 4);
+}
+function openAsk(q0) {
+  if (!window.NIS_AI) return say("NAYO needs the online app. Open billing.nayash.in and sign in.");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  openDrawer("Ask NAYO", `<div class="ak"><div class="ak-hero"><img src="${nayoPic("think")}" alt=""><div><span>Ask NAYO</span><b>Anything about your books</b><em>Bills, payments, vendors, rates, projects. Answers come from your own figures.</em></div></div>
+    <div class="ak-th" id="akTh">${ASK.h.map((x) => askTurn(x)).join("")}</div>
+    <div class="ak-ch" id="akCh">${askChips().map((c) => `<button type="button" data-akq="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="ak-in"><textarea id="akQ" rows="1" placeholder="Ask NAYO…" aria-label="Your question"></textarea>${SR ? `<button type="button" class="ak-mic" id="akMic" aria-label="Speak">🎙</button>` : ""}<button type="button" class="ak-go" id="akGo" aria-label="Ask">↑</button></div></div>`);
+  const th = $("#akTh"), q = $("#akQ"), scroll = () => { const b = $("#dBody"); if (b) b.scrollTop = b.scrollHeight; };
+  q.oninput = () => { q.style.height = "auto"; q.style.height = Math.min(120, q.scrollHeight) + "px"; };
+  q.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } };
+  const go = async (text) => { const s = String(text ?? q.value).trim(); if (!s || go.busy) return; go.busy = true; q.value = ""; q.oninput();
+    $("#akCh").hidden = true; const turn = { q: s, a: "", refs: [], wait: true }; th.insertAdjacentHTML("beforeend", askTurn(turn)); scroll();
+    try { const r = await window.NIS_AI("ask", { q: s, digest: aiDigest(), history: ASK.h.slice(-3).map((x) => ({ q: x.q, a: x.a })) }); Object.assign(turn, { a: r.answer || "NAYO had nothing to say.", refs: r.refs || [], wait: false }); }
+    catch (e) { Object.assign(turn, { a: e.message, err: true, wait: false }); }
+    if (!turn.err) ASK.h.push(turn); th.lastElementChild.outerHTML = askTurn(turn); go.busy = false; scroll(); };
+  $("#akGo").onclick = () => go();
+  $("#akCh").onclick = (e) => { const b = e.target.closest("[data-akq]"); if (b) go(b.dataset.akq); };
+  th.onclick = (e) => { const b = e.target.closest("[data-akr]"); if (!b) return; const [k, id] = b.dataset.akr.split("|");
+    if ((k === "bill" || k === "receipt") && book[id]) openSaved(id); else if (k === "vbill" && pay[id]) payForm(pay[id]); else if (k === "po" && pos[id]) poForm(pos[id]); else if (k === "project" && contracts[id]) { closeDrawer(); openProject(id); } else say("That record isn't in this app any more."); };
+  if ($("#akMic")) $("#akMic").onclick = () => { const r = new SR(); r.lang = "en-IN"; r.interimResults = false; $("#akMic").classList.add("on");
+    r.onresult = (e) => { const t = e.results[0][0].transcript; q.value = t; go(t); }; r.onend = () => $("#akMic")?.classList.remove("on"); r.onerror = () => $("#akMic")?.classList.remove("on"); r.start(); };
+  if (q0) go(q0); else setTimeout(() => q.focus(), 300);
+  scroll();
+}
+function askTurn(t) {
+  const refOk = (r) => ({ bill: book, receipt: book, vbill: pay, po: pos, project: contracts })[r.k]?.[r.id];
+  return `<div class="ak-t"><div class="ak-q">${esc(t.q)}</div><div class="ak-a ${t.err ? "err" : ""}"><img src="${nayoPic(t.wait ? "think" : t.err ? "think" : "point")}" alt=""><div>${t.wait ? `<i class="ak-dots"><b></b><b></b><b></b></i>` : `<p>${esc(t.a).replace(/\n/g, "<br>")}</p>${(t.refs || []).filter(refOk).length ? `<div class="ak-refs">${t.refs.filter(refOk).map((r) => `<button type="button" data-akr="${esc(r.k)}|${esc(r.id)}">${esc(r.label || r.id)} →</button>`).join("")}</div>` : ""}`}</div></div></div>`;
 }
 // tells you when a vendor bill pushes a budget line past 80% or 100%
 function budgetAlert(k, before, cat) {
@@ -6353,6 +6438,32 @@ body.client{background:var(--bg)}
 .dz-btns{display:flex;gap:6px;margin-left:auto}
 .rb{display:grid;gap:6px}.rb-r{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:8px;align-items:center;border:1px solid var(--line);background:var(--chip);padding:8px 12px}
 .rb-r b{display:block;font-size:13px}.rb-r span{font-size:11px;color:var(--sub)}.rb-p span{font-weight:700;font-size:13px;color:var(--ink)}.rb-p .best{color:#1f8f4e}.rb-p .up{color:var(--red)}.rb-p em{display:block;font-style:normal;font-size:11px;color:var(--sub)}
+.hm-ask{all:unset;box-sizing:border-box;cursor:pointer;display:grid;width:calc(100% - 28px);grid-template-columns:52px 1fr auto;gap:12px;align-items:center;margin:14px 14px 0;padding:10px 16px 10px 10px;border-radius:22px;color:#fff;background:radial-gradient(130% 120% at 0% 0%,#e2363d 0,#a7161d 45%,#4a080b 100%);box-shadow:0 14px 30px color-mix(in srgb,#a7161d 35%,transparent),0 1px 0 #ffffff22 inset;position:relative;overflow:hidden}
+.hm-ask::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffff26 45%,transparent 60%);transform:translateX(-100%);animation:askshine 5s ease-in-out infinite}@keyframes askshine{0%,70%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.hm-ask img{width:52px;height:52px;object-fit:contain;border-radius:16px;background:#ffffff1c}.hm-ask b{display:block;font-size:16px;font-weight:650;letter-spacing:-.2px}.hm-ask em{display:block;font-style:normal;font-size:12px;color:#ffffffb8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hm-ask i{font-style:normal;font-size:20px;color:#f3d79c}
+.ak{display:flex;flex-direction:column;gap:12px;min-height:100%}
+.ak-hero{display:grid;grid-template-columns:60px 1fr;gap:14px;align-items:center;padding:16px 18px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,#e2363d 0,#a7161d 42%,#5d0a0e 100%);box-shadow:0 16px 34px #0004}
+.ak-hero img{width:60px;height:60px;object-fit:contain}.ak-hero span{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#ffd5d7}.ak-hero b{display:block;font-size:19px;font-weight:600;letter-spacing:-.3px}.ak-hero em{display:block;font-style:normal;font-size:12px;color:#ffffffb3;margin-top:3px;line-height:1.4}
+.ak-th{display:grid;gap:14px}.ak-t{display:grid;gap:8px}
+.ak-q{justify-self:end;max-width:82%;padding:10px 14px;border-radius:18px 18px 4px 18px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4}
+.ak-a{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:end;max-width:92%}.ak-a img{width:38px;height:38px;object-fit:contain}
+.ak-a>div{padding:12px 14px;border-radius:18px 18px 18px 4px;background:var(--chip);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);font-size:14px;line-height:1.5;color:var(--ink)}.ak-a p{margin:0}
+.ak-a.err>div{border-color:var(--red);color:var(--red)}
+.ak-refs{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.ak-refs button{all:unset;cursor:pointer;font-size:12px;font-weight:650;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,#a7161d 10%,transparent);color:#a7161d;border:1px solid color-mix(in srgb,#a7161d 30%,transparent)}
+@media (prefers-color-scheme:dark){.ak-refs button{color:#ff8a8f;border-color:#ff8a8f55}}
+.ak-dots{display:inline-flex;gap:4px;padding:4px 0}.ak-dots b{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:akd 1s infinite}.ak-dots b:nth-child(2){animation-delay:.15s}.ak-dots b:nth-child(3){animation-delay:.3s}@keyframes akd{50%{opacity:1;transform:translateY(-3px)}}
+.ak-ch{display:flex;flex-wrap:wrap;gap:8px}.ak-ch button{all:unset;cursor:pointer;font-size:13px;padding:9px 13px;border-radius:16px;background:var(--chip);border:1px dashed color-mix(in srgb,var(--ink) 28%,transparent);color:var(--ink)}
+.ak-in{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;align-items:flex-end;padding:8px;border-radius:24px;background:var(--chip);border:1.5px solid color-mix(in srgb,var(--ink) 16%,transparent);box-shadow:0 -8px 24px color-mix(in srgb,var(--bg) 90%,transparent)}
+.ak-in textarea{flex:1;border:0;background:transparent;resize:none;font:inherit;font-size:15px;color:var(--ink);padding:8px 6px;outline:0;max-height:120px}
+.ak-in button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:17px;flex-shrink:0}
+.ak-go{background:#a7161d;color:#fff;font-weight:800}.ak-mic{background:color-mix(in srgb,var(--ink) 8%,transparent)}.ak-mic.on{background:#a7161d;color:#fff;animation:akp 1s infinite}@keyframes akp{50%{box-shadow:0 0 0 8px #a7161d33}}
+.nck{margin:4px 0 10px;border-radius:18px;padding:12px 14px;background:color-mix(in srgb,#b8862b 9%,var(--chip));border:1.5px solid #b8862b;color:var(--ink);display:grid;gap:8px}
+.nck.hi{background:color-mix(in srgb,var(--red) 8%,var(--chip));border-color:var(--red)}
+.nck.wait{grid-template-columns:36px 1fr;align-items:center;border-style:dashed;font-size:13px}.nck img{width:36px;height:36px;object-fit:contain}
+.nck-h{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center}.nck-h img{width:40px;height:40px}.nck-h span{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;opacity:.7}.nck-h b{display:block;font-size:15px}
+.nck-st{font-style:normal;font:800 10px/1 inherit;letter-spacing:.14em;padding:7px 8px;border:2px solid currentColor;border-radius:8px;transform:rotate(-8deg);color:#b8862b}.nck.hi .nck-st{color:var(--red)}
+.nck ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}.nck li{font-size:13px;line-height:1.45;padding-left:16px;position:relative}.nck li::before{content:"";position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:50%;background:#b8862b}.nck li.l2::before{background:var(--red)}
+.nck em{font-style:normal;font-size:12px;opacity:.7}
 .paywarn{border:1px solid var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);padding:10px 12px;display:grid;gap:3px;color:var(--ink)}.paywarn b{color:var(--red)}.paywarn span{font-size:12.5px}
 .dues .dr{grid-area:r;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.16);padding:2px 8px;justify-self:start}
 .rtb{border:1px solid var(--red);background:var(--chip);margin-bottom:12px}

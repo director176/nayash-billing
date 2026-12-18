@@ -263,5 +263,12 @@
       const res = await fetch(CFG.url + "/functions/v1/nis-notify", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify({ mode: "test" }) });
       const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't send the test."); return j; },
   };
+  // NAYO's brain: the nis-ai function answers questions and checks vendor bills (signed-in members only)
+  window.NIS_AI = async (mode, payload, ms = 45000) => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
+    if (navigator.onLine === false) throw new Error("You're offline.");
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+    try { const res = await fetch(CFG.url + "/functions/v1/nis-ai", { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify({ mode, ...payload }) });
+      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "NAYO couldn't answer."); return j; }
+    catch (e) { throw new Error(e?.name === "AbortError" ? "NAYO took too long. Try again." : e.message); } finally { clearTimeout(tm); } };
   window.claude = { use: async (n) => { if (n === "db") { await ready; return DB; } if (n === "user") { await ready; return USER; } return null; } };
 })();
