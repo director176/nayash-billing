@@ -244,5 +244,24 @@
   };
   const photoMemo = {};
   window.NIS_PHOTO = async (id) => { if (!id) return null; if (photoMemo[id]) return photoMemo[id]; const { data, error } = await sb.from("nis_photos").select("data").eq("id", id).maybeSingle(); if (error) throw error; return (photoMemo[id] = data?.data || null); };
+  // phone alerts: this phone's push address is kept in public.nis_push; the server (nis-notify) sends to it at 9 every morning
+  const VAPID = "BJCvU36I0BZiVmzEJSdYpVHeWu2jxsMfSLfMxp4QXGh0rRCVoFG-taNMzxCR9D_szRUH66gOQot5Rj0QmtqsaiI";
+  const b64u = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  const swReg = async () => { const r = await navigator.serviceWorker.getRegistration(); if (r) return r; return navigator.serviceWorker.register("sw.js"); };
+  window.NIS_PUSH = {
+    isOn: async () => { const r = await swReg(); const s = await r.pushManager.getSubscription(); if (!s) return false; const { data } = await sb.from("nis_push").select("endpoint").eq("endpoint", s.endpoint).maybeSingle(); return !!data; },
+    on: async () => {
+      const perm = await Notification.requestPermission(); if (perm !== "granted") throw new Error("Alerts weren't allowed. Allow notifications for this app in your phone's settings.");
+      const r = await swReg(); await navigator.serviceWorker.ready;
+      let s = await r.pushManager.getSubscription(); if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
+      const j = s.toJSON(), email = (WHO?.email || "").toLowerCase();
+      const { error } = await sb.from("nis_push").upsert({ endpoint: j.endpoint, sub: j, email, device: navigator.userAgent.slice(0, 120) }); if (error) throw new Error("Couldn't save this phone: " + error.message);
+      return true;
+    },
+    off: async () => { const r = await swReg(); const s = await r.pushManager.getSubscription(); if (s) { await sb.from("nis_push").delete().eq("endpoint", s.endpoint); await s.unsubscribe().catch(() => {}); } },
+    test: async () => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
+      const res = await fetch(CFG.url + "/functions/v1/nis-notify", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify({ mode: "test" }) });
+      const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't send the test."); return j; },
+  };
   window.claude = { use: async (n) => { if (n === "db") { await ready; return DB; } if (n === "user") { await ready; return USER; } return null; } };
 })();

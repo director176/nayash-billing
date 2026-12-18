@@ -279,7 +279,7 @@ select.f{appearance:none;cursor:pointer}
     <div class="card">
       <h3>This financial year</h3>
       <div class="fy"><div><b id="fyBilled">₹0</b><span>Billed</span></div><div><b id="fyPaid">₹0</b><span>Received</span></div><div><b id="fyDue">₹0</b><span>Due</span></div></div>
-      <button class="btn" id="bCa" type="button" style="margin-top:10px;width:100%;justify-content:center">Monthly pack for your CA</button><button class="btn" id="bGst" type="button" style="margin-top:6px;width:100%;justify-content:center">GST export only</button>
+      <button class="btn" id="bCa" type="button" style="margin-top:10px;width:100%;justify-content:center">Monthly pack for your CA</button><button class="btn" id="bRep" type="button" style="margin-top:8px;width:100%;justify-content:center">Monthly report for the partners</button><button class="btn" id="bGst" type="button" style="margin-top:6px;width:100%;justify-content:center">GST export only</button>
     </div>
     <div class="card">
       <h3>Your details</h3>
@@ -342,6 +342,21 @@ select.f{appearance:none;cursor:pointer}
 .po-t{margin:14px 0 0 auto;width:300px}.po-t div{display:flex;justify-content:space-between;padding:5px 0}.po-t .g{border-top:2px solid #1d1a18;margin-top:4px;padding-top:8px;font-size:15px}.po-t .g b{color:#c9252c}
 .po-f{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:30px;align-items:end}.po-f p{margin:0;color:#5d544e;line-height:1.6}
 .po-sg{position:relative;text-align:right;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end}.po-sg .seal{position:absolute;right:150px;bottom:40px;width:92px;opacity:.9}.po-sg .ink{max-height:60px;max-width:180px}.po-sg span{border-top:1px solid #1d1a18;padding-top:6px;font-weight:600}.po-sg .cg{font-size:9px;font-style:italic;color:#8a817a;margin-top:6px}
+/* monthly report paper (A4) */
+.rp-paper{padding:44px 48px;color:#231f20}.rp-paper h2{font-size:10px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#c9252c;margin:22px 0 8px}
+.rp-h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #231f20;padding-bottom:14px}.rp-h img{height:34px}.rp-h div{text-align:right}.rp-h span{font-size:10px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#c9252c}.rp-h h1{margin:2px 0;font-size:30px;font-weight:300;letter-spacing:-1px}.rp-h em{font-style:normal;font-size:11px;color:#8a7f75}
+.rp-flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:18px}.rp-flow>div{padding:14px;border:1px solid #e6dcd2;border-radius:10px}
+.rp-flow span,.rp-3 span{display:block;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#8a7f75}.rp-flow b{display:block;font-size:22px;font-weight:600;letter-spacing:-.5px;margin:2px 0 6px}.rp-flow em,.rp-3 em{font-style:normal;font-size:10px;color:#8a7f75}
+.rp-bar{height:6px;border-radius:3px;background:#f0e9e2;margin-bottom:6px;overflow:hidden}.rp-bar i{display:block;height:100%;border-radius:3px;background:#2f8f5b}.rp-flow .out .rp-bar i{background:#c9252c}
+.rp-flow .net{background:#231f20;color:#fff;border-color:#231f20}.rp-flow .net span,.rp-flow .net em{color:#cfc6be}.rp-flow .net b{color:#7fd69b}.rp-flow .net.neg b{color:#ff8a8f}
+.rp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}.rp-3>div{padding:12px 14px;background:#f7f2ed;border-radius:10px}.rp-3 b{display:block;font-size:17px;font-weight:600;margin-top:2px}
+.rp-t{width:100%;border-collapse:collapse;font-size:11px}.rp-t th{text-align:right;font-size:8.5px;letter-spacing:1px;text-transform:uppercase;color:#8a7f75;padding:6px 6px;border-bottom:1px solid #231f20}.rp-t th:first-child,.rp-t td:first-child{text-align:left}
+.rp-t td{text-align:right;padding:8px 6px;border-bottom:1px solid #eee5dc;white-space:nowrap;vertical-align:middle}.rp-t td b{display:block;white-space:normal}.rp-t td small{color:#8a7f75;white-space:normal}
+.rp-pc{display:inline-block;width:46px;height:5px;border-radius:3px;background:#f0e9e2;margin-right:6px;vertical-align:middle;overflow:hidden}.rp-pc i{display:block;height:100%;background:#c9252c}
+.rp-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rp-kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eee5dc;font-size:11px}.rp-kv b{white-space:nowrap}.rp-kv b.g{color:#2f8f5b}.rp-kv.t{font-weight:700;border-bottom:1.5px solid #231f20}
+.rp-n{font-size:11px;color:#8a7f75}.rp-nx .rp-3>div{background:#fff;border:1px dashed #c9b9a8}
+.rp-f{margin-top:22px;padding-top:10px;border-top:1px solid #e6dcd2;font-size:9.5px;color:#8a7f75}
+.rp-seg{margin-bottom:12px}
 .st-paper .st-b{color:#c9252c}.st-paper .st-b.adv{color:#b8893b}.st-paper td:nth-child(n+3),.st-paper th:nth-child(n+3){text-align:right;white-space:nowrap}.st-paper td small{font-size:9px;color:#8a7f75;letter-spacing:.5px}.st-paper tr.st-o td,.st-paper tr.st-t td{font-weight:700;background:#f7f2ed}.st-paper .st-po{margin:16px 0 0;font-size:11px}.st-paper .st-po i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#c9252c;margin-bottom:4px}.st-paper .st-po div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #eee5dc}
 .po-sg .stampblk{position:relative;width:232px;margin:4px 0 0 auto}.po-sg .stampblk .fstamp{display:block;width:100%;height:auto;opacity:.93;mix-blend-mode:multiply;transform:rotate(-1.2deg)}.po-sg .stampblk .ink{position:absolute!important;left:22%!important;right:auto!important;top:24%!important;bottom:auto!important;height:50%!important;max-height:none!important;max-width:62%!important;width:auto;object-fit:contain;object-position:center;z-index:1}
 /* ===== site pass (supervisor's phone) ===== */
@@ -3898,7 +3913,7 @@ async function connect() {
     db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
     db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => { const v = x.data(); if (v?.deleted) { delete contracts[x.id]; LS.set("ng.gone", [...new Set([...LS.get("ng.gone", []), x.id])]); } else contracts[x.id] = JSON.parse(JSON.stringify(v)); }); purgeGone(); LS.set("ng.contracts", contracts); road(); });
-    db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { co = { ...DEF_CO, ...c.data() }; LS.set("ng.co", co); render(); } });
+    db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { const n = { ...DEF_CO, ...c.data() }; if (JSON.stringify(n) === JSON.stringify(co)) return; co = n; LS.set("ng.co", co); render(); } });
   } catch (e) { console.warn(e); }
 }
 function receiptLine(r) {
@@ -4441,6 +4456,7 @@ function insights() {
   Object.values(pos).filter((p) => !["draft", "cancelled"].includes(p.status) && !p.closed && p.need && p.need < todayStr() && poDel(p).st !== "full").forEach((p) => { const D = poDel(p);
     add({ lvl: 2, pic: "think", k: "Delivery pending", t: `${p.vendor.name}: ${D.st === "none" ? "nothing recorded as delivered" : `${D.pend} line${D.pend === 1 ? "" : "s"} still to come`}`, s: `${p.no} was needed by ${fmtD(p.need)}. Chase the vendor, or record what has arrived.`, btn: "Open PO", kid: p.contractId, go: () => { closePulse(); poView(p); } }); });
   tdsPending().filter((o) => o.due <= addDays(todayStr(), 5)).forEach((o) => add({ lvl: o.due < todayStr() ? 1 : 2, pic: "stamp-show", k: o.due < todayStr() ? "TDS late" : "TDS due", t: `Deposit ${money(o.left)} TDS by ${fmtD(o.due)}`, s: `Taken from vendor payments in ${new Date(o.m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long" })}. ${o.due < todayStr() ? "Interest is 1.5% a month until it's deposited." : "Pay on the income-tax portal with your TAN, then mark it deposited."}`, btn: "Open TDS", go: () => { closePulse(); openTDS(); } }));
+  if (+todayStr().slice(8) <= 7) { const pm = addDays(todayStr().slice(0, 8) + "01", -1).slice(0, 7); add({ lvl: 1, pic: "point", k: "Monthly report", t: `Your ${new Date(pm + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long" })} report is ready`, s: "Money in, money out and profit by project on one page, ready to send to the partners.", btn: "Open", go: () => { closePulse(); openReport(pm); } }); }
   readyToBill().forEach((r) => add({ lvl: 2, pic: "present", k: "Ready to bill", t: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} is ready: ${money(r.x.amt)}`, s: `${r.x.name}. ${r.days > 0 ? `Its date passed ${r.days} day${r.days > 1 ? "s" : ""} ago.` : "Its date is here."} Every day unbilled is a day later you get paid.`, btn: "Make the bill", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }));
   unbilled(21).filter((r) => r.days < -3).forEach((r) => { const sp = paySpeed(r.k.client?.name || ""); if (sp != null && sp > 7) add({ lvl: 1, pic: "think", k: "Bill early", t: `${r.k.client?.name || "This client"} takes about ${sp} days to pay`, s: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} on ${r.k.title} (${money(r.x.amt)}) is expected ${fmtD(r.on)}. Send it ${Math.min(sp, -r.days)} days early and the money lands on time.`, btn: "Bill it now", kid: r.k.id, go: () => { closePulse(); billStage(r.k.id, r.x.key); } }); });
   Object.values(contracts).filter((k) => !k.archived).forEach((k) => { const P = profitOf(k);
@@ -4868,6 +4884,7 @@ function claimsHtml() {
 function duesBanner() {
   if (PULSE.on) clearTimeout(PULSE.t), (PULSE.t = setTimeout(drawPulse, 60));
   if (window.HOME && HOME.on) clearTimeout(HOME.t), (HOME.t = setTimeout(drawHome, 60));
+  if (window.NIS_SYNC) clearTimeout(window.__alT), (window.__alT = setTimeout(saveAlerts, 2500));
   const el = $("#dues"); if (!el || window.NIS_CLIENT) return;
   const list = owed(), tot = list.reduce((a, o) => a + o.amt, 0), late = list.filter((o) => o.days > 0), week = list.filter((o) => o.days <= 0 && o.days >= -7);
   const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
@@ -5297,7 +5314,7 @@ function drawHome(fresh) {
   el.className = isNew ? "in" : "";
   el.innerHTML = `<div class="hm-sc"><div class="hm">
     <header class="hm-top"><div><span>${new Date(t + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</span><b>${hi}${esc(who)}</b></div>
-      <div class="hm-ic"><button type="button" data-hm="new" aria-label="New bill">＋</button><button type="button" data-hm="saved" aria-label="Saved bills">▤</button><button type="button" data-hm="studio" aria-label="Open the studio">✎</button></div></header>
+      <div class="hm-ic">${window.NIS_PUSH ? `<button type="button" data-hm="alerts" aria-label="Phone alerts">🔔</button>` : ""}<button type="button" data-hm="new" aria-label="New bill">＋</button><button type="button" data-hm="saved" aria-label="Saved bills">▤</button><button type="button" data-hm="studio" aria-label="Open the studio">✎</button></div></header>
     <div class="hm-tk"><button type="button" data-hm="saved"><b class="g" data-v="${inMonth}">${lakh(isNew ? 0 : inMonth)}</b><span>In this month</span></button><button type="button" data-hm="dues"><b data-v="${coming}">${lakh(isNew ? 0 : coming)}</b><span>Coming</span></button><button type="button" data-hm="pay"><b class="r" data-v="${out}">${lakh(isNew ? 0 : out)}</b><span>To pay</span></button></div>
     ${ks.length ? `<div class="hm-car" id="hmCar">${ks.map((k, i) => homeCard(k, i, I)).join("")}</div><div class="hm-dots">${ks.map((k, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>`
       : `<div class="hm-empty"><img src="${nayoPic("blueprint")}" alt=""><div><b>No projects yet</b><span>Add a contract in the studio and it appears here as a card.</span></div></div>`}
@@ -5321,7 +5338,7 @@ function drawHome(fresh) {
     const hk = e.target.closest("[data-hk]"); if (hk) return openProject(hk.dataset.hk);
     const m = e.target.closest("[data-mv]"); if (m) { const x = HOME.mv[+m.dataset.mv]; if (x) { x.go(); leave(); } return; }
     const b = e.target.closest("[data-hm]"); if (!b) return;
-    ({ new: () => { closeHome(); $("#bNew").click(); }, saved: () => $("#bBook").click(), studio: closeHome, dues: openDues, pay: () => openPay(), pulse: openPulse, in: () => openPayDesk("in"), out: () => openPayDesk("out") })[b.dataset.hm]?.();
+    ({ new: () => { closeHome(); $("#bNew").click(); }, saved: () => $("#bBook").click(), studio: closeHome, alerts: openAlerts, dues: openDues, pay: () => openPay(), pulse: openPulse, in: () => openPayDesk("in"), out: () => openPayDesk("out") })[b.dataset.hm]?.();
   };
   el.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-hk]")) { e.preventDefault(); openProject(e.target.dataset.hk); } };
 }
@@ -5351,6 +5368,98 @@ function slideify(btn) {
       setTimeout(() => { btn.style.setProperty("--x", "0px"); btn.style.setProperty("--p", "0"); if (btn._ok) { btn._ok = false; h && h.call(btn, new MouseEvent("click")); } }, 90); }
     else { btn.style.setProperty("--x", "0px"); btn.style.setProperty("--p", "0"); } };
   btn.addEventListener("pointerup", end); btn.addEventListener("pointercancel", end);
+}
+
+// ======================= PHONE ALERTS: the app plans them, the server sends them at 9 every morning =======================
+const ALERT_DAYS = (d, n) => addDays(d, n);
+function alertPlan() {
+  const t = todayStr(), from = addDays(t, -3), out = [], add = (a) => { if (a.at >= from) out.push(a); };
+  const nm = (b) => String(b.client?.name || "").replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(/[\s&,]+/)[0] || "Client";
+  owed().forEach((o) => { const b = o.b, due = b.due, what = `${nm(b)}'s ${TYPES[b.type]?.name?.toLowerCase() || "bill"} ${b.no || ""}`.trim(), amt = money(o.amt);
+    if (!due) return;
+    add({ key: `due1:${b.id}:${due}`, at: addDays(due, -1), lvl: 1, title: `${amt} due tomorrow`, body: `${what} is due on ${fmtD(due)}. Send a reminder now if it helps.` });
+    [1, 7, 15, 30].forEach((d) => add({ key: `late:${b.id}:${due}:${d}`, at: addDays(due, d), lvl: 2, title: `${amt} is ${d} day${d > 1 ? "s" : ""} late`, body: `${what} was due on ${fmtD(due)}. Remind them from the app.` })); });
+  toPay().forEach((o) => { const v = o.v, due = v.due; if (!due) return;
+    add({ key: `pay:${v.id}:${due}`, at: addDays(due, -1), lvl: 1, title: `Pay ${v.vendor.name} ${money(o.bal)} by tomorrow`, body: `Bill ${v.no || ""} for ${projName(v.contractId)} is due on ${fmtD(due)}.` }); });
+  tdsPending().forEach((o) => { [-3, 0].forEach((d) => add({ key: `tds:${o.m}:${d}`, at: addDays(o.due, d), lvl: d ? 1 : 2, title: d ? `TDS ${money(o.left)} due on ${fmtD(o.due)}` : `Deposit TDS ${money(o.left)} today`, body: "Taken from vendor payments. Pay on the income-tax portal with your TAN, then mark it deposited." })); });
+  Object.values(pos).forEach((p) => { if (["draft", "cancelled"].includes(p.status) || p.closed || !p.need) return; const D = poDel(p); if (D.st === "full") return;
+    add({ key: `po:${p.id}:${p.need}`, at: addDays(p.need, 1), lvl: 1, title: `${p.vendor.name}: delivery late`, body: `PO ${p.no} was needed by ${fmtD(p.need)}${D.st === "part" ? `; ${Math.round(D.pct)}% has arrived` : "; nothing recorded yet"}.` }); });
+  const seenK = new Set(); readyToBill().filter((r) => !seenK.has(r.k.id) && seenK.add(r.k.id)).forEach((r) => add({ key: `ready:${r.k.id}:${r.x.key}`, at: t, lvl: 1, title: `Bill ${r.k.title}: ${money(r.x.amt)}`, body: `${/^\d/.test(r.x.n) ? "Stage " + r.x.n : r.x.n} (${r.x.name}) is ready to bill.` }));
+  const nx = addDays(t.slice(0, 8) + "28", 5).slice(0, 8) + "01", lm = new Date(t.slice(0, 8) + "15T12:00:00").toLocaleDateString("en-IN", { month: "long" });
+  add({ key: `report:${t.slice(0, 7)}`, at: nx, lvl: 1, title: `Your ${lm} report is ready`, body: "Money in, money out and profit by project, on one page. Open it to send to the partners.", url: "./#report" });
+  return out.sort((a, b) => a.at.localeCompare(b.at) || a.key.localeCompare(b.key)).slice(0, 120);
+}
+let ALERTS_LAST = "";
+function saveAlerts() { // only the live app (signed in) keeps the plan, so the server can send it
+  if (!window.NIS_SYNC || !db || window.NIS_CLIENT || window.NIS_SITE) return;
+  try { const items = alertPlan(), sig = JSON.stringify(items); if (sig === ALERTS_LAST) return; ALERTS_LAST = sig; db.collection(base() + "/lists/settings").doc("alerts").set({ id: "alerts", items, at: new Date().toISOString() }); } catch (e) { console.warn(e); }
+}
+const pushInfo = () => { const P = window.NIS_PUSH; if (!P) return { st: "offline" };
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return { st: ios && !standalone ? "home" : "no" };
+  if (ios && !standalone) return { st: "home" }; if (Notification.permission === "denied") return { st: "denied" }; return { st: "ok" }; };
+async function openAlerts() {
+  const I = pushInfo(), on = I.st === "ok" ? await window.NIS_PUSH.isOn().catch(() => false) : false, plan = alertPlan().filter((a) => a.at >= todayStr()).slice(0, 6);
+  const msg = { offline: "Phone alerts work in the online app at billing.nayash.in.", no: "This browser can't show alerts. Use Safari on iPhone (added to the Home Screen) or Chrome.", denied: "Alerts are blocked for this site. Allow notifications for billing.nayash.in in your phone's settings, then come back here.",
+    home: "On iPhone, alerts work only from the Home Screen app: tap Share, then Add to Home Screen, then open Invoice Studio from its icon and turn alerts on there." }[I.st];
+  openDrawer("Phone alerts", `<div class="al-hero ${on ? "on" : ""}"><div class="al-bell"><i></i><b></b></div><div><span>${on ? "Alerts are on for this phone" : "Phone alerts"}</span><b>${on ? "Every morning at 9" : "Know before money slips"}</b><em>Bills due tomorrow, late payments, vendor bills, TDS dates, late deliveries and your monthly report, on your lock screen at 9 am.</em></div></div>
+    ${msg ? `<div class="al-note">${esc(msg)}</div>` : on ? `<div class="al-b"><button class="btn red" type="button" id="alTest">Send a test alert</button><button class="btn" type="button" id="alOff">Turn off on this phone</button></div>` : `<button class="btn red al-go" type="button" id="alOn">Turn on alerts</button>`}
+    <div class="msg" id="alM"></div>
+    <section class="al-next"><h4>Coming up</h4>${plan.length ? plan.map((a) => `<div class="al-i ${a.lvl > 1 ? "hot" : ""}"><span class="d"><b>${new Date(a.at + "T12:00:00").getDate()}</b>${new Date(a.at + "T12:00:00").toLocaleDateString("en-IN", { month: "short" })}</span><div><b>${esc(a.title)}</b><small>${esc(a.body)}</small></div></div>`).join("") : `<p class="pf-n">Nothing coming up. Alerts appear here as bills fall due.</p>`}</section>`);
+  const say2 = (t) => ($("#alM").textContent = t);
+  if ($("#alOn")) $("#alOn").onclick = async () => { say2("Asking your phone…"); try { await window.NIS_PUSH.on(); saveAlerts(); say2(""); openAlerts(); } catch (e) { say2(e?.message || "Couldn't turn alerts on."); } };
+  if ($("#alOff")) $("#alOff").onclick = async () => { await window.NIS_PUSH.off().catch(() => {}); openAlerts(); };
+  if ($("#alTest")) $("#alTest").onclick = async () => { say2("Sending…"); try { const r = await window.NIS_PUSH.test(); say2(r.sent ? "Sent. It should arrive in a few seconds." : "Couldn't reach this phone. Turn alerts off and on again."); } catch (e) { say2(e?.message || "Couldn't send."); } };
+}
+// ======================= MONTHLY REPORT: one page for the partners =======================
+const ymLabel = (ym) => new Date(ym + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+function reportData(ym) {
+  const inM = (d) => String(d || "").slice(0, 7) === ym, end = (() => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })();
+  const R = Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled" && inM(r.paidOn || r.date));
+  const moneyIn = r2(R.reduce((a, r) => a + calc(r).total, 0));
+  let vOut = 0; const outRows = []; vBills().forEach((v) => (v.pays || []).forEach((x) => { if (x.mode !== ADJ && inM(x.date)) { vOut += num(x.amt); outRows.push({ v, x }); } }));
+  const adv = advances().filter((a) => inM(a.date)), advOut = adv.reduce((a, x) => a + num(x.amount), 0), tdsDepM = (co.tdsDep || []).filter((d) => inM(d.date)).reduce((a, d) => a + num(d.amt), 0);
+  const moneyOut = r2(vOut + advOut + tdsDepM);
+  const raised = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && !["draft", "cancelled"].includes(b.status) && inM(b.date) && !(b.type !== "tax" && b.fromDoc && book[b.fromDoc]?.status && book[b.fromDoc].status !== "draft" && inM(book[b.fromDoc].date)));
+  const billed = r2(raised.reduce((a, b) => a + calc(b).total, 0));
+  const taxM = Object.values(book).filter((b) => b.type === "tax" && !["draft", "cancelled"].includes(b.status) && inM(b.date)), gstOut = r2(taxM.reduce((a, b) => a + calc(b).gst, 0));
+  const vbM = vBills().filter((v) => inM(v.date)), itc = r2(vbM.reduce((a, v) => a + num(v.gst), 0));
+  const tdsTaken = r2(vBills().reduce((a, v) => a + (v.pays || []).filter((x) => inM(x.date)).reduce((s, x) => s + num(x.tds), 0), 0));
+  const O = owed(), due = r2(O.reduce((a, o) => a + o.amt, 0)), late = r2(O.filter((o) => o.days > 0).reduce((a, o) => a + o.amt, 0)), payNow = r2(toPay().reduce((a, o) => a + o.bal, 0));
+  const projects = Object.values(contracts).filter((k) => !k.archived).map((k) => { const P = profitOf(k), docs = ofContract(k);
+    const inK = R.filter((r) => r.contractId === k.id || book[r.forDoc]?.contractId === k.id).reduce((a, r) => a + calc(r).total, 0);
+    const spent = vbM.filter((v) => v.contractId === k.id).reduce((a, v) => a + num(v.amount), 0), rz = raised.filter((b) => b.contractId === k.id).reduce((a, b) => a + calc(b).total, 0);
+    const tot = projHealth(k, insights()).total; return { k, rz: r2(rz), inK: r2(inK), spent: r2(spent), pct: tot ? Math.round(P.recd / tot * 100) : 0, margin: P.hasBud ? P.projPct : P.rev ? Math.round(P.margin / P.rev * 100) : null }; })
+    .filter((p) => p.rz || p.inK || p.spent || p.pct < 100);
+  const nextM = addDays(end, 1).slice(0, 7), comingIn = r2(O.filter((o) => String(o.b.due || "").slice(0, 7) <= nextM).reduce((a, o) => a + o.amt, 0)), ready = readyToBill();
+  return { ym, end, moneyIn, moneyOut, vOut: r2(vOut), advOut: r2(advOut), tdsDepM: r2(tdsDepM), net: r2(moneyIn - moneyOut), billed, nBills: raised.length, gstOut, itc, gstNet: r2(gstOut - itc), tdsTaken, due, late, payNow, projects, R, outRows, comingIn, ready, nextM };
+}
+function reportPaper(ym) {
+  const D = reportData(ym), bar = (v, m) => `<i style="width:${m ? Math.max(2, Math.round(v / m * 100)) : 0}%"></i>`, mx = Math.max(D.moneyIn, D.moneyOut, 1);
+  const top = [...D.R.map((r) => ({ t: `${r.client?.name || "Client"} · ${r.paidRef || r.no}`, a: calc(r).total, d: r.paidOn || r.date, inn: 1 })), ...D.outRows.map(({ v, x }) => ({ t: `${v.vendor.name} · ${v.no || ""}`, a: num(x.amt), d: x.date }))].sort((a, b) => b.a - a.a).slice(0, 6);
+  return { D, html: `<div class="po-paper rp-paper">${wmHtml()}<header class="rp-h"><img src="${window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png")}" alt="Nayash Group"><div><span>Monthly report</span><h1>${esc(ymLabel(ym))}</h1><em>For the partners of ${esc(co.name)}</em></div></header>
+    <section class="rp-flow"><div class="in"><span>Money in</span><b>${inr(D.moneyIn, 0)}</b><div class="rp-bar">${bar(D.moneyIn, mx)}</div><em>${D.R.length} receipt${D.R.length === 1 ? "" : "s"}</em></div>
+      <div class="out"><span>Money out</span><b>${inr(D.moneyOut, 0)}</b><div class="rp-bar">${bar(D.moneyOut, mx)}</div><em>Vendors ${inr(D.vOut, 0)}${D.advOut ? ` · advances ${inr(D.advOut, 0)}` : ""}${D.tdsDepM ? ` · TDS ${inr(D.tdsDepM, 0)}` : ""}</em></div>
+      <div class="net ${D.net < 0 ? "neg" : ""}"><span>Net cash</span><b>${D.net < 0 ? "−" : "+"}${inr(Math.abs(D.net), 0)}</b><em>${D.net >= 0 ? "More came in than went out" : "More went out than came in"}</em></div></section>
+    <section class="rp-3"><div><span>Billed this month</span><b>${inr(D.billed, 0)}</b><em>${D.nBills} bill${D.nBills === 1 ? "" : "s"} sent</em></div><div><span>Still to collect</span><b>${inr(D.due, 0)}</b><em>${D.late ? `${inr(D.late, 0)} is late` : "none late"}</em></div><div><span>Vendor bills to pay</span><b>${inr(D.payNow, 0)}</b><em>as of today</em></div></section>
+    <h2>Projects</h2><table class="rp-t"><thead><tr><th>Project</th><th>Billed</th><th>Received</th><th>Spent</th><th>Collected</th><th>Margin</th></tr></thead><tbody>
+      ${D.projects.map((p) => `<tr><td><b>${esc(p.k.title)}</b><small>${esc(p.k.client?.name || "")}</small></td><td>${p.rz ? inr(p.rz, 0) : "—"}</td><td>${p.inK ? inr(p.inK, 0) : "—"}</td><td>${p.spent ? inr(p.spent, 0) : "—"}</td><td><div class="rp-pc"><i style="width:${Math.min(100, p.pct)}%"></i></div>${p.pct}%</td><td>${p.margin == null ? "—" : p.margin + "%"}</td></tr>`).join("") || `<tr><td colspan="6">No project activity this month</td></tr>`}</tbody></table>
+    <div class="rp-2"><section><h2>Tax</h2><div class="rp-kv"><span>GST on bills (output)</span><b>${inr(D.gstOut, 2)}</b></div><div class="rp-kv"><span>GST on vendor bills (input credit)</span><b>${inr(D.itc, 2)}</b></div><div class="rp-kv t"><span>GST to pay, before your CA's checks</span><b>${inr(Math.max(0, D.gstNet), 2)}</b></div><div class="rp-kv"><span>TDS taken from vendors</span><b>${inr(D.tdsTaken, 2)}</b></div></section>
+      <section><h2>Biggest movements</h2>${top.length ? top.map((m) => `<div class="rp-kv"><span>${fmtD(m.d)} · ${esc(m.t)}</span><b class="${m.inn ? "g" : ""}">${m.inn ? "+" : "−"}${inr(m.a, 0)}</b></div>`).join("") : `<p class="rp-n">No money moved this month.</p>`}</section></div>
+    <section class="rp-nx"><h2>Next month</h2><div class="rp-3"><div><span>Due to come in by ${esc(new Date(D.nextM + "-15T12:00:00").toLocaleDateString("en-IN", { month: "short" }))} end</span><b>${inr(D.comingIn, 0)}</b></div><div><span>Stages ready to bill</span><b>${D.ready.length ? inr(D.ready.reduce((a, r) => a + r.x.amt, 0), 0) : "—"}</b><em>${D.ready.map((r) => esc(r.k.title)).slice(0, 2).join(", ")}</em></div><div><span>To pay vendors</span><b>${inr(D.payNow, 0)}</b></div></div></section>
+    <footer class="rp-f">Prepared by Nayash Invoice Studio on ${fmtD(todayStr())}. Money in and out are what was recorded in the app; GST figures are a guide for your CA, not a filing.</footer></div>` };
+}
+function openReport(ym) {
+  const t = todayStr(), cur = t.slice(0, 7), prev = addDays(cur + "-01", -1).slice(0, 7); ym = ym || (+t.slice(8) <= 7 ? prev : cur);
+  const months = [...new Set([cur, prev, addDays(prev + "-01", -1).slice(0, 7)])], S = reportPaper(ym);
+  openDrawer("Monthly report", `<div class="seg rp-seg" role="radiogroup">${months.map((m) => `<button type="button" data-rm="${m}" aria-pressed="${m === ym}">${esc(new Date(m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "short", year: "numeric" }))}${m === cur ? " · so far" : ""}</button>`).join("")}</div>
+    <div class="po-prev">${S.html}</div><div class="msg" id="rpM"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn wa" type="button" id="rpSend">Send to partners</button><button class="btn" type="button" id="rpPdf">Save PDF</button></div>`);
+  document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => openReport(b.dataset.rm)));
+  const D = S.D, msg = `${ymLabel(ym)} at Nayash Group:\nMoney in ${money(D.moneyIn)}, money out ${money(D.moneyOut)}, net ${D.net < 0 ? "−" : "+"}${money(Math.abs(D.net))}.\nBilled ${money(D.billed)}; still to collect ${money(D.due)}${D.late ? ` (${money(D.late)} late)` : ""}.\nFull one-page report attached.`;
+  const mk = async () => ({ name: `Nayash Group monthly report ${ymLabel(ym)}.pdf`, blob: await a4Pdf(S.html) });
+  $("#rpSend").onclick = async () => { $("#rpM").textContent = "Making the PDF…"; try { const r = await shareFile(await mk(), msg, "application/pdf"); $("#rpM").innerHTML = r === "saved" ? `PDF saved. <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Open WhatsApp</a> and attach it.` : r === "shared" ? "Sent." : ""; } catch (e) { pdfErr(e); $("#rpM").textContent = ""; } };
+  $("#rpPdf").onclick = async () => { try { const f = await mk(), a = document.createElement("a"); a.href = URL.createObjectURL(f.blob); a.download = f.name; a.click(); } catch (e) { pdfErr(e); } };
 }
 
 // --- profit per project: billed work against vendor costs, and where the cash stands ---
@@ -5889,6 +5998,8 @@ function openCA(pick) {
   $("#caDl").onclick = async () => { keep(); try { if (await giveFile(name, P.blob)) say("CA pack saved."); } catch (e) { pdfErr(e); } };
 }
 $("#bCa").onclick = () => openCA();
+$("#bRep").onclick = () => openReport();
+if (location.hash === "#report") setTimeout(() => { try { closeHome(); openReport(); history.replaceState(null, "", location.pathname + location.search); } catch {} }, 900);
 // --- team side: make, share or switch off a client's link ---
 const pinMsg = (first, k, pin) => `Dear ${first || "Sir/Madam"},\n\nFor your privacy, your Nayash billing passbook for ${k.title} is protected. Your PIN is: ${pin}\n\nPlease keep it to yourself. You'll be asked for it once on each phone.\n\nRegards,\nAccounts, Nayash Group`;
 async function clientLink(k) {
@@ -6468,6 +6579,20 @@ html.home-lock,html.home-lock body{overflow:hidden}
 .road{background:linear-gradient(150deg,#26262b,#121214 70%);box-shadow:0 18px 36px #0005,0 1px 0 #ffffff14 inset}
 .rtb{border-color:#c9252c66}.rtb>:first-child{border-radius:19px 19px 0 0}
 .fc-mv{display:block;font-style:normal;font-size:11.5px;color:var(--sub);margin-top:5px;line-height:1.4}
+/* phone alerts */
+.al-hero{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:18px;border-radius:22px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,#3a3a40 0,#151517 65%);box-shadow:0 16px 34px #0005,0 1px 0 #ffffff18 inset;margin-bottom:12px}
+.al-hero.on{background:radial-gradient(120% 90% at 100% 0%,#e2363d 0,#a7161d 42%,#5d0a0e 100%)}
+.al-hero span{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#ffd5d7}.al-hero b{display:block;font-size:20px;font-weight:600;letter-spacing:-.4px}.al-hero em{display:block;font-style:normal;font-size:12px;color:#ffffffb3;margin-top:4px;line-height:1.4}
+.al-bell{position:relative;width:64px;height:64px;border-radius:20px;background:#ffffff14;display:grid;place-items:center}
+.al-bell i{width:26px;height:24px;border:2.5px solid #f3d79c;border-bottom:0;border-radius:13px 13px 3px 3px;position:relative;top:-2px}.al-bell i::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-2px;height:2.5px;background:#f3d79c;border-radius:2px}
+.al-bell b{position:absolute;bottom:13px;left:50%;width:8px;height:5px;margin-left:-4px;border-radius:0 0 4px 4px;background:#f3d79c}
+.al-hero.on .al-bell{animation:alring 2.4s ease-in-out infinite}@keyframes alring{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(12deg)}85%{transform:rotate(-10deg)}92%{transform:rotate(5deg)}}
+.al-go{width:100%;justify-content:center;min-height:54px;font-size:15px}.al-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.al-b .btn{justify-content:center}
+.al-note{padding:12px 14px;border-radius:16px;background:color-mix(in srgb,#d8b46a 14%,var(--chip));border:1px solid #d8b46a55;font-size:13px;line-height:1.45}
+.al-next{margin-top:14px}.al-next h4{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600}
+.al-i{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--chip);box-shadow:var(--tsh),var(--tsh2);margin-bottom:8px}
+.al-i .d{width:46px;height:50px;border-radius:12px;background:var(--line);display:grid;place-items:center;align-content:center;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--sub)}.al-i .d b{font-size:18px;color:var(--ink);letter-spacing:0}
+.al-i.hot .d{background:#c9252c22}.al-i.hot .d b{color:#e5484f}.al-i div>b{display:block;font-size:13.5px}.al-i small{font-size:11.5px;color:var(--sub);line-height:1.35}
 .pd-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .pd-strip button{display:flex;gap:10px;align-items:center;padding:12px 14px;border:0;background:var(--char);color:#fff;font:inherit;cursor:pointer;text-align:left;min-width:0;box-shadow:inset 0 -3px 0 var(--red)}
 .pd-strip button+button{box-shadow:inset 0 -3px 0 #b8893b}
