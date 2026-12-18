@@ -103,6 +103,7 @@ button{cursor:pointer}
 .payc,.lockc,.waStep,.seg,.inp,.qm,.advc{border-radius:12px}.seg{overflow:hidden}
 .pc-cv{font-size:12px;color:var(--sub);border-top:1px dashed var(--line);padding-top:6px}.pc-cv.ok{color:#1f6f3e}.pc-cv .lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700}.pc-mk{background:transparent!important;border:1.5px dashed #1f8f4e!important;color:#1f6f3e!important;justify-content:center}
 .payc *{min-width:0}.payc{overflow:hidden}.pc-r>:first-child{flex:1}.pc-r>:last-child{flex:none}
+.tsw{margin-top:12px;display:grid;gap:6px}.tsw[hidden]{display:none}.tsw>span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:var(--sub);font-weight:700}.tsw .seg{margin:0}.tsw button{font-size:12px}
 .wm-draft{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-24deg);font:800 120px/1 Inter,system-ui,sans-serif;letter-spacing:18px;color:rgba(201,37,44,.07);pointer-events:none;z-index:0;user-select:none;white-space:nowrap}
 .stamp.sent{border-color:#3d6fb0;color:#3d6fb0;animation:thud .45s cubic-bezier(.2,1.4,.4,1) both}
 .paper.pdf .wm-draft,.paper.pdf .scr{display:none!important}
@@ -399,6 +400,7 @@ select.f{appearance:none;cursor:pointer}
       <div class="qm" id="qMargin" hidden></div>
       <div class="lockc" id="lockBox" hidden><b>🔒 Locked</b><span id="lockTxt"></span><button type="button" class="btn" id="bUnlock">Unlock to correct</button></div>
       <div class="payc" id="payBox" hidden></div>
+      <div class="tsw" id="tsw" role="group" aria-label="Bill type" hidden><span>Make it a</span><div class="seg"><button type="button" data-tw="tax">Tax invoice</button><button type="button" data-tw="proforma">Proforma</button><button type="button" data-tw="demand">Demand note</button></div></div>
       <div style="margin-top:12px" class="seg" id="status" role="group" aria-label="Status">
         <button type="button" data-s="draft">Draft</button><button type="button" data-s="sent">Sent</button><button type="button" data-s="paid">Paid</button>
       </div>
@@ -3972,6 +3974,7 @@ async function saveContract(c) {
 let waText = () => "";
 // --- side panel ---
 function side() { setTimeout(trail, 0);
+  { const w = $("#tsw"), sv = book[doc.id], ok = ["tax", "proforma", "demand"].includes(doc.type) && (!sv || sv.status === "draft") && !doc.forDoc; if (w) { w.hidden = !ok; w.querySelectorAll("[data-tw]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tw === doc.type))); } }
   if (window.NIS_SITE) return sitePass();
   if (window.NIS_CLIENT) return portal();
   const c = calc(doc);
@@ -4013,6 +4016,9 @@ function side() { setTimeout(trail, 0);
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
 }
 $("#types").innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}">${esc(t.name)}</button>`).join("");
+$("#tsw").addEventListener("click", async (e) => { const b = e.target.closest("[data-tw]"); if (!b || b.dataset.tw === doc.type) return;
+  if (book[doc.id]?.status === "draft") { const keep = JSON.parse(JSON.stringify(doc)), was = keep.no; await delDoc(doc.id); doc = { ...keep, id: uid(), no: "" }; delete doc.savedAt; delete doc.createdAt; dirty = true; $(`#types button[data-t="${b.dataset.tw}"]`)?.click(); say(`${was} is now a ${TYPES[b.dataset.tw].name.toLowerCase()}. Save to give it its number.`); return; }
+  $(`#types button[data-t="${b.dataset.tw}"]`)?.click(); });
 $("#types").addEventListener("click", (e) => {
   const b = e.target.closest("[data-t]"); if (!b || b.dataset.t === doc.type) return;
   if (b.dataset.t === "receipt" && book[doc.id] && ["tax", "proforma", "demand"].includes(book[doc.id].type)) { if (dirty && !confirmLeave()) return; if (book[doc.id].status === "draft") { say("Mark the bill Sent first, then record the payment."); return; } return recordPayment(book[doc.id]); }
