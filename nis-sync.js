@@ -111,7 +111,15 @@
     catch (e) { console.warn(e); status("offline"); }
   }
   addEventListener("online", sync);
-  setInterval(() => { if (!document.hidden && WHO && !ADM()) sync(); }, 45000); // no live feed for team logins: check every 45 s while open
+  setInterval(() => { if (!document.hidden && WHO && !ADM()) { sync(); roleCheck(); } }, 45000); // no live feed for team logins: check every 45 s while open
+  async function whoAmI(email) { // my team row, plus the switches my role has (Settings → Roles)
+    let me = null; try { const { data } = await sb.from("nis_members").select("email,name,role,projects,until,approve_upto").eq("email", (email || "").toLowerCase()).maybeSingle(); me = data; } catch {}
+    if (me && me.role !== "admin") { try { const { data } = await sb.from("nis_roles").select("perms").eq("role", me.role).maybeSingle(); if (data && Array.isArray(data.perms)) me.perms = data.perms; } catch {} }
+    return me; }
+  async function roleCheck() { // a partner changed my role or its switches: reload so the screens and data match
+    if (!WHO || ADM()) return; const me = await whoAmI(WHO.email); if (!me) return;
+    const a = JSON.stringify({ r: me.role, p: me.perms || null, j: me.projects || null, l: me.approve_upto }), b = JSON.stringify({ r: ROLE?.role, p: ROLE?.perms || null, j: ROLE?.projects || null, l: ROLE?.approve_upto });
+    if (a !== b) { ROLE = me; wr(K.role, ROLE); cache = {}; saveCache(); location.reload(); } }
   function wipe() { [K.cache, K.pend, K.who, K.role].forEach((k) => { try { localStorage.removeItem(k); } catch {} });
     try { Object.keys(localStorage).filter((k) => /^ng\./.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
     cache = {}; pending = {}; WHO = null; ROLE = null; }
@@ -194,7 +202,7 @@
       const { data, error } = await sb.rpc("nis_allowed");
       if (!error && data !== true) { await sb.auth.signOut(); if (WHO) wipe(); gate(`${user.email} isn't on the Nayash invoice team yet.`); return; }
     } catch {}
-    let me = null; try { const { data } = await sb.from("nis_members").select("email,name,role,projects,until,approve_upto").eq("email", (user.email || "").toLowerCase()).maybeSingle(); me = data; } catch {}
+    let me = await whoAmI(user.email);
     if (me && me.until && me.until < new Date().toISOString().slice(0, 10)) { await sb.auth.signOut(); wipe(); gate("Your access to the Nayash books has ended. Ask a partner if you still need it."); return; }
     const was = ROLE?.role; if (me) { ROLE = me; wr(K.role, ROLE); }
     const swap = (WHO && WHO.id !== user.id) || (was && me && was !== me.role) || (me && me.role !== "admin" && !was);
@@ -207,6 +215,7 @@
       if (ROLE.role !== "accounts") { delete window.NIS_AI; delete window.NIS_PUSH; }
       delete window.NIS_LINKS; delete window.NIS_SITES; }
     document.getElementById("nisGate")?.remove(); ok(true); sync();
+    setTimeout(() => dispatchEvent(new CustomEvent("nis-signed-in")), 0); // the app asks a first-time person to choose their password
   }
   function gate(msg) {
     let g = document.getElementById("nisGate");
@@ -256,6 +265,10 @@
   const teamCall = async (body) => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
     const res = await fetch(CFG.url + "/functions/v1/nis-team", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't reach the team service."); return j; };
+  window.NIS_PERMS = {
+    all: async () => { const { data, error } = await sb.from("nis_roles").select("role,perms,updated_at,updated_by"); if (error) throw error; return data || []; },
+    set: async (role, perms) => { const { error } = await sb.rpc("nis_set_perms", { r: role, p: perms }); if (error) throw new Error(error.message); },
+  };
   window.NIS_TEAM = {
     list: () => teamCall({ action: "list" }), save: (m) => teamCall({ action: "save", ...m }), reset: (email) => teamCall({ action: "reset", email }), remove: (email) => teamCall({ action: "remove", email }),
     log: async (n = 120) => { const { data, error } = await sb.from("nis_log").select("at,email,op,path,kind,summary").order("at", { ascending: false }).limit(n); if (error) throw error; return data; },
