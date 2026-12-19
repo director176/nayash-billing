@@ -4,7 +4,7 @@
    app works with no internet; queued changes go up as soon as it is back online. */
 (function () {
   const CFG = window.NIS_CFG || {};
-  const K = { cache: "nis-cache-v1", pend: "nis-pending-v1", who: "nis-who-v1" };
+  const K = { cache: "nis-cache-v1", pend: "nis-pending-v1", who: "nis-who-v1", role: "nis-role-v1" };
   // The app moved to billing.nayash.in. The old github.io address forwards there (links, client links and site passes included),
   // but only once nothing saved on this device is still waiting to sync, so no entry is left behind.
   const FWD = /\.github\.io$/.test(location.hostname) ? "https://billing.nayash.in/" : "";
@@ -15,7 +15,8 @@
   let sb = null;
   try { sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "nis-auth" } }); } catch (e) { console.error(e); }
 
-  let cache = rd(K.cache, {}), pending = rd(K.pend, {}), WHO = rd(K.who, null), loaded = false;
+  let cache = rd(K.cache, {}), pending = rd(K.pend, {}), WHO = rd(K.who, null), ROLE = rd(K.role, null), loaded = false;
+  const ADM = () => !ROLE || ROLE.role === "admin"; // partners read and write directly; everyone else goes through the checked functions
   const saveCache = () => wr(K.cache, cache), savePend = () => wr(K.pend, pending);
 
   /* ---------- status pill ---------- */
@@ -36,7 +37,7 @@
   const emit = (path) => { for (const s of subs) try { if (s.kind === "doc" ? s.key === path : inColl(path, s.key)) s.cb(s.kind === "doc" ? mk(path) : collSnap(s.key)); } catch (e) { console.error(e); } };
   const emitAll = () => { for (const s of subs) try { s.cb(s.kind === "doc" ? mk(s.key) : collSnap(s.key)); } catch (e) { console.error(e); } };
 
-  let flushing = null;
+  let flushing = null, refused = false;
   function flush() {
     if (flushing) return flushing;
     flushing = (async () => {
@@ -45,13 +46,18 @@
       for (;;) { // keep going until the queue is empty: changes made while a sync runs go up in the same run
         const path = Object.keys(pending).find((k) => tried.get(k) !== pending[k]); if (path === undefined) break;
         const data = pending[path]; tried.set(path, data);
-        const { error } = data === null
+        const { error } = ADM() ? (data === null
           ? await sb.from("nis_docs").delete().eq("path", path)
-          : await sb.from("nis_docs").upsert({ path, data, updated_at: new Date().toISOString() });
-        if (error) { status("offline"); console.warn(error); return; }
+          : await sb.from("nis_docs").upsert({ path, data, updated_at: new Date().toISOString() }))
+          : data === null ? await sb.rpc("nis_del", { p: path }) : await sb.rpc("nis_put", { p: path, d: data });
+        if (error) {
+          if (!ADM() && error.code === "P0001") { // the server refused it for this role: drop it, put the server's copy back, tell the person
+            delete pending[path]; savePend(); refused = true; dispatchEvent(new CustomEvent("nis-denied", { detail: error.message })); continue; }
+          if (/not on the team/i.test(error.message || "")) return lockOut();
+          status("offline"); console.warn(error); return; }
         if (pending[path] === data) { delete pending[path]; savePend(); }
       }
-      status("live"); fwdNow();
+      status("live"); fwdNow(); if (refused) { refused = false; pull().catch(() => {}); }
     })().finally(() => { flushing = null; });
     return flushing;
   }
@@ -83,14 +89,15 @@
 
   async function pull() {
     const rows = []; let from = 0;
-    for (;;) { const { data, error } = await sb.from("nis_docs").select("path,data").range(from, from + 999); if (error) throw error; rows.push(...data); if (data.length < 1000) break; from += 1000; }
+    if (!ADM()) { const { data, error } = await sb.rpc("nis_book"); if (error) { if (/not on the team/i.test(error.message || "")) return lockOut(); throw error; } rows.push(...(data || [])); }
+    else for (;;) { const { data, error } = await sb.from("nis_docs").select("path,data").range(from, from + 999); if (error) throw error; rows.push(...data); if (data.length < 1000) break; from += 1000; }
     const n = {}; rows.forEach((r) => (n[r.path] = r.data));
     for (const [p, d] of Object.entries(pending)) { if (d === null) delete n[p]; else n[p] = d; } // unsent changes from this device win
     cache = n; loaded = true; saveCache(); emitAll();
   }
   let live = null;
   function listen() {
-    if (live || !sb) return;
+    if (live || !sb || !ADM()) return;
     live = sb.channel("nis-live").on("postgres_changes", { event: "*", schema: "public", table: "nis_docs" }, (p) => {
       const path = (p.new && p.new.path) || (p.old && p.old.path); if (!path || path in pending) return;
       if (p.eventType === "DELETE") { if (!(path in cache)) return; delete cache[path]; } else cache[path] = p.new.data;
@@ -104,6 +111,13 @@
     catch (e) { console.warn(e); status("offline"); }
   }
   addEventListener("online", sync);
+  setInterval(() => { if (!document.hidden && WHO && !ADM()) sync(); }, 45000); // no live feed for team logins: check every 45 s while open
+  function wipe() { [K.cache, K.pend, K.who, K.role].forEach((k) => { try { localStorage.removeItem(k); } catch {} });
+    try { Object.keys(localStorage).filter((k) => /^ng\./.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+    cache = {}; pending = {}; WHO = null; ROLE = null; }
+  async function lockOut() { // taken off the team: nothing of the books stays on this device
+    try { await sb.auth.signOut(); } catch {}
+    wipe(); location.reload(); }
   addEventListener("offline", () => status("offline"));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 
@@ -178,10 +192,20 @@
   async function finish(user) {
     try {
       const { data, error } = await sb.rpc("nis_allowed");
-      if (!error && data !== true) { await sb.auth.signOut(); gate(`${user.email} isn't on the Nayash invoice team yet.`); return; }
+      if (!error && data !== true) { await sb.auth.signOut(); if (WHO) wipe(); gate(`${user.email} isn't on the Nayash invoice team yet.`); return; }
     } catch {}
-    if (WHO && WHO.id !== user.id) { cache = {}; pending = {}; saveCache(); savePend(); }
-    WHO = { id: user.id, email: user.email || "" }; wr(K.who, WHO);
+    let me = null; try { const { data } = await sb.from("nis_members").select("email,name,role,projects,until,approve_upto").eq("email", (user.email || "").toLowerCase()).maybeSingle(); me = data; } catch {}
+    if (me && me.until && me.until < new Date().toISOString().slice(0, 10)) { await sb.auth.signOut(); wipe(); gate("Your access to the Nayash books has ended. Ask a partner if you still need it."); return; }
+    const was = ROLE?.role; if (me) { ROLE = me; wr(K.role, ROLE); }
+    const swap = (WHO && WHO.id !== user.id) || (was && me && was !== me.role) || (me && me.role !== "admin" && !was);
+    WHO = { id: user.id, email: user.email || "", temp: !!user.user_metadata?.nis_temp }; wr(K.who, WHO);
+    if (swap) { // another person or a new role on this device: start clean so nothing from the last login shows, even for a moment
+      cache = {}; pending = {}; saveCache(); savePend();
+      if (!sessionStorage.getItem("nis-swap")) { sessionStorage.setItem("nis-swap", "1"); Object.keys(localStorage).filter((k) => /^ng\./.test(k) && k !== "ng.proj").forEach((k) => localStorage.removeItem(k)); location.reload(); return; } }
+    sessionStorage.removeItem("nis-swap");
+    if (!ADM()) { // only what this role may use
+      if (ROLE.role !== "accounts") { delete window.NIS_AI; delete window.NIS_PUSH; }
+      delete window.NIS_LINKS; delete window.NIS_SITES; }
     document.getElementById("nisGate")?.remove(); ok(true); sync();
   }
   function gate(msg) {
@@ -198,7 +222,7 @@
           <label>Password<input id="ngPw" type="password" autocomplete="current-password" required></label>
           <button id="ngGo" type="submit">Open the studio</button>
           <div class="ng-err" id="ngErr" role="alert"></div>
-          <div class="ng-foot">Same login as your Trip Passport app.</div>
+          <div class="ng-foot">Your login comes from a Nayash partner. Forgot your password? Ask them to reset it.</div>
         </form></div>`;
       document.body.appendChild(g);
       g.querySelector("form").onsubmit = async (e) => {
@@ -225,8 +249,17 @@
 
   window.NIS_SYNC = true;
   window.NIS_WHO = () => WHO;
-  window.NIS_SIGN_OUT = async () => { try { await sb.auth.signOut(); } catch {} [K.cache, K.pend, K.who, "ng.book", "ng.clients", "ng.contracts", "ng.co", "ng.draft"].forEach((k) => { try { localStorage.removeItem(k); } catch {} }); location.reload(); };
+  window.NIS_SIGN_OUT = async () => { try { await sb.auth.signOut(); } catch {} wipe(); location.reload(); };
   window.NIS_PENDING = () => Object.keys(pending).length;
+  window.NIS_ROLE = () => ROLE || { role: "admin" };
+  window.NIS_PASSWORD = async (pw) => { const { error } = await sb.auth.updateUser({ password: pw, data: { nis_temp: false } }); if (error) throw error; if (WHO) { WHO.temp = false; wr(K.who, WHO); } };
+  const teamCall = async (body) => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
+    const res = await fetch(CFG.url + "/functions/v1/nis-team", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify(body) });
+    const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't reach the team service."); return j; };
+  window.NIS_TEAM = {
+    list: () => teamCall({ action: "list" }), save: (m) => teamCall({ action: "save", ...m }), reset: (email) => teamCall({ action: "reset", email }), remove: (email) => teamCall({ action: "remove", email }),
+    log: async (n = 120) => { const { data, error } = await sb.from("nis_log").select("at,email,op,path,kind,summary").order("at", { ascending: false }).limit(n); if (error) throw error; return data; },
+  };
   window.NIS_LINKS = {
     pins: async () => { const { data, error } = await sb.from("nis_client_links").select("contract_id,pin").eq("active", true).not("pin", "is", null); if (error) throw error; const m = {}; data.forEach((r) => r.pin && (m[r.contract_id] = r.pin)); return m; },
     pin: async (token, pin) => { const { error } = await sb.from("nis_client_links").update({ pin: pin || null, fails: 0, locked_until: null }).eq("token", token); if (error) throw error; },
