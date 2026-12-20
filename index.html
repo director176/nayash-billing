@@ -294,6 +294,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .cl-ps{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.cl-ps span{font-size:11.5px;padding:3px 8px;background:color-mix(in srgb,var(--ink) 7%,transparent)}.cl-ps .q{opacity:.6}
 .cl-m{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.cl-m small{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--sub)}.cl-m b{font-family:var(--serif);font-size:17px}.cl-m .g{color:#2e7d4f}.cl-m .a{color:#b5800f}.cl-m .r{color:var(--red)}
 .cl-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cl-note{font-size:12px;color:var(--sub);text-align:center;margin:14px 0 0}
+.pp-adv{margin:10px 0 0;font-size:12.5px;color:#ffffffc0}
+.pa-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-6px 0 14px}
+.pa-ps{display:flex;gap:6px;overflow:auto;scrollbar-width:none;min-width:0}.pa-ps button{flex:none;border:1px solid #ffffff33;background:#ffffff14;color:#fff;padding:7px 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.pa-ps button.on{background:#fff;color:#7a1015}
+.pa-k{font-size:10.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#ffffffaa}
+.pa-me{display:flex;align-items:center;gap:8px;border:0;background:none;color:#fff;cursor:pointer;font:inherit;font-size:12px;opacity:.9;flex:none}.pa-me i{width:32px;height:32px;border-radius:50%;background:#fff;color:#7a1015;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:12px}
+.so-wait h2::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#e0a42b;margin-right:8px;box-shadow:0 0 0 4px #e0a42b33;vertical-align:middle}
+.so-c{border:1px solid var(--line);background:var(--chip);padding:16px;margin-bottom:12px;border-radius:18px;box-shadow:var(--tsh),var(--tsh2)}
+.so-k{font-size:10.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--sub)}.so-hd b{display:block;font-size:17px;margin:3px 0}.so-hd p{margin:4px 0 0;font-size:13.5px;color:var(--sub)}
+.so-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0 4px}.so-pic{border:0;padding:0;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:12px;overflow:hidden;aspect-ratio:4/3;cursor:zoom-in}.so-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.so-a{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:12px}.so-a button{border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;cursor:pointer}.so-ok{background:linear-gradient(160deg,#2f8a58,#1d5c39);color:#fff}.so-no{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+.so-hist{display:grid;gap:8px}.so-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);background:var(--chip);border-radius:14px}.so-h b{display:block;font-size:14px}.so-h em{font-style:normal;font-size:12px;color:var(--sub)}.so-h p{margin:4px 0 0;font-size:12.5px}
+.so-sig{display:grid;justify-items:end;flex:none;transform:rotate(-3deg)}.so-sig i{font-family:"Segoe Script","Brush Script MT","Snell Roundhand",cursive;font-size:21px;color:#1d4fa0;line-height:1}.so-sig small{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--sub);border-top:1px solid var(--sub);padding-top:2px}
+.so-pad{position:relative;margin:10px 0 6px}.so-pad input{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px solid var(--ink);background:transparent;padding:10px 4px 6px;font-family:"Segoe Script","Brush Script MT","Snell Roundhand",cursive;font-size:26px;color:#1d4fa0;outline:none}.so-line{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--sub)}
+.so-chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px}.so-tt{font-size:17px!important}
+#ps textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:12px;padding:10px;font:inherit}
+.cl-so{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cl-so span{display:grid;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,#e0a42b 12%,transparent);font-size:11.5px}.cl-so span.approved{background:color-mix(in srgb,#2f8a58 14%,transparent)}.cl-so span.changes{background:color-mix(in srgb,var(--red) 12%,transparent)}.cl-so b{font-weight:700}.cl-so em{font-style:normal;color:var(--sub)}
+.aq-ph{display:flex;flex-wrap:wrap;gap:8px}.aq-add{width:86px;height:86px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--sub);font-weight:700}.aq-add[hidden]{display:none}
+.aq-t{position:relative;width:86px;height:86px;border-radius:12px;overflow:hidden}.aq-t img{width:100%;height:100%;object-fit:cover}.aq-t button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.ck-add{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px}.so-q{margin:6px 0 0;font-size:13px}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -4309,6 +4328,7 @@ async function connect() {
       if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
     }, () => clearTimeout(timer));
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/expenses").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); expenses = f; duesBanner(); });
+    if (window.NIS_SYNC && (window.NIS_CLIENT?.app || (!window.NIS_CLIENT && isAdm()))) db.collection(base() + "/lists/signoffs").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); signoffs = f; if (window.NIS_CLIENT) portal(); else duesBanner(); });
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/claims").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); claims = f; duesBanner(); });
     db.collection(base() + "/lists/pos").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pos = s.metadata?.fromCache ? { ...pos, ...fresh } : fresh; LS.set("ng.pos", pos); duesBanner(); } });
     db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
@@ -5168,13 +5188,13 @@ function drawPortal() {
   const P = $("#portal"), C = window.NIS_CLIENT; document.body.classList.add("client"); P.hidden = false;
   const k = C.cid && contracts[C.cid];
   if (!k || !k.client?.name) {
-    P.innerHTML = `<div class="pp-empty"><img src="${pic("think")}" alt=""><h1>${C.ok === false ? "This link has been switched off." : navigator.onLine === false ? "You're offline." : "Opening your passbook…"}</h1><p>${C.ok === false ? "Please ask Nayash Group for a new link." : navigator.onLine === false ? "Connect to the internet once to load your invoices." : ""}</p></div>`;
+    P.innerHTML = `${C.app ? `<div class="pa-bar"><div class="pa-ps"><span class="pa-k">Your Nayash app</span></div><button type="button" class="pa-me" data-paout><i>${esc(initials(C.app.name || C.app.email))}</i><span>Sign out</span></button></div>` : ""}<div class="pp-empty"><img src="${pic("think")}" alt=""><h1>${C.ok === false ? (C.app ? "Nothing to show yet." : "This link has been switched off.") : navigator.onLine === false ? "You're offline." : "Opening your passbook…"}</h1><p>${C.ok === false ? "Please ask Nayash Group for a new link." : navigator.onLine === false ? "Connect to the internet once to load your invoices." : ""}</p></div>`;
     return;
   }
   const m = kMoney(k), voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum;
   const mine = Object.values(book).filter((b) => b.contractId === k.id && (b.status === "sent" || b.status === "paid")).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || ""));
   const tax = mine.filter((b) => b.type === "tax");
-  const paid = receivedOf(mine), billed = tax.reduce((a, b) => a + calc(b).total, 0);
+  const adv = Math.max(0, creditAvail(k.id)), paid = receivedOf(mine) + adv, billed = tax.reduce((a, b) => a + calc(b).total, 0); // advance they paid counts as paid
   const keysOf = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
   const taxKeys = new Set(tax.flatMap(keysOf));
   const owing = mine.filter((b) => b.status === "sent" && (b.type === "tax" || ((b.type === "demand" || b.type === "proforma") && !keysOf(b).some((x) => taxKeys.has(x)))));
@@ -5186,16 +5206,18 @@ function drawPortal() {
   P.innerHTML = `
   <header class="pp-hero">
     <div class="pp-in">
-      <div class="pp-top"><span class="pp-plate"><img src="${typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png"}" alt="Nayash Group"></span><span class="pp-kick">Billing passbook</span></div>
+      ${clientAppBar(k)}<div class="pp-top"><span class="pp-plate"><img src="${typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png"}" alt="Nayash Group"></span><span class="pp-kick">${window.NIS_CLIENT?.app ? "Your project" : "Billing passbook"}</span></div>
       <div class="pp-main">
         <div><div class="pp-hi">Hello ${esc(first)},</div><h1>${esc(k.title)}</h1><p class="pp-sm">${esc(k.agreement || (isDesign(k) ? "Interior design agreement" : "Turnkey interiors agreement"))}${k.signed ? " · signed " + fmtD(k.signed) : ""}</p></div>
         <img class="pp-nayo" src="${pic(due ? "present" : "thumbs-up")}" alt="NAYO">
       </div>
       <div class="pp-rail" role="img" aria-label="${Math.round(pct(paid))}% of the contract paid"><i class="b" style="width:${pct(billed)}%"></i><i class="p" style="width:${pct(paid)}%"></i></div>
       <div class="pp-nums"><div><b>${lakh(price)}</b><span>Contract incl. GST</span></div><div><b>${lakh(paid)}</b><span>Paid</span></div><div class="${due ? (late ? "late" : "due") : ""}"><b>${due ? inr(due, Math.round(due * 100) % 100 ? 2 : 0) : "Nothing"}</b><span>${due ? (late ? "Overdue now" : "Due now") : "Due right now"}</span></div><div><b>${lakh(price - paid)}</b><span>Balance to complete</span></div></div>
+      ${adv > 0.5 ? `<p class="pp-adv">Paid includes ${money(adv)} you paid in advance. It's adjusted in your next bills.</p>` : ""}
     </div>
   </header>
   <div class="pp-body">
+    ${clientSignoffs(k, "wait")}
     ${(() => { const nx = st.filter((x) => !stageState(k, x.key).doc), a = nx[0], b2 = nx[1]; if (!a) return due ? "" : `<section class="pp-next done"><div class="pn-k">Coming up</div><div class="pn-t"><img src="${pic("thumbs-up")}" alt=""><div><b>Every stage has been billed.</b><span>Nothing more to plan for on this contract.</span></div></div></section>`;
       const when = (x) => { const on = stageDate(k, x.key); return on ? `Expected around ${fmtD(on)}` : `Billed when we reach this stage`; };
       return `<section class="pp-next"><div class="pn-k">${due ? "After this, coming up" : "Your next payment"}</div>
@@ -5209,10 +5231,12 @@ function drawPortal() {
       ${mine.length ? `<div class="pp-docs">${mine.map((b) => { const ow = owing.includes(b), left = r2(calc(b).net - num(b.part)), tl = told()[b.id];
         return `<div class="pp-dw${ow ? " ow" : ""}"><button type="button" class="pp-doc ${b.status}" data-open="${esc(b.id)}"><span class="ty">${esc(TYPES[b.type].name)}</span><span class="no">${esc(b.no)}</span><span class="dt">${fmtD(b.date)}</span><span class="am">${money(calc(b).total)}</span>${tag(b)}<span class="go">View ›</span></button>${ow ? `<button type="button" class="pp-paybtn" data-pay="${esc(b.id)}"><span>${tl ? `You told us ${money(tl.a)} was paid on ${fmtD(tl.p)}. We'll confirm it.` : num(b.part) > 0 ? `${money(left)} left to pay` : "Ready to pay"}</span><b>${tl ? "Pay more ›" : `Pay ${money(left)} ›`}</b></button>` : ""}</div>`; }).join("")}</div>` : `<p class="pp-note">Nothing has been billed yet. Invoices appear here as soon as they're sent.</p>`}
     </section>
+    ${clientSignoffs(k, "done")}
     ${due ? `<section class="pp-sec pp-pay"><h2>How to pay</h2><p class="pp-note">Tap <b>Pay</b> under a bill for UPI, copy-ready bank details, and to tell us once you've paid.</p><div class="pp-bank"><div><div class="lab">Bank transfer or cheque to</div><b>${esc(co.accName)}</b><br>${esc(co.bank)}<br>A/c ${esc(co.acc)} · IFSC ${esc(co.ifsc)}${co.upi ? `<br>UPI ${esc(co.upi)}` : ""}</div></div>
       <p class="pp-note">Please pay only by bank transfer or cheque in Nayash Group's name. Cash given to any staff member or vendor is not a payment${isDesign(k) ? "" : " (clause 4.3)"}.</p></section>` : ""}
     <footer class="pp-foot"><img src="${pic("point")}" alt=""><div><b>Questions about a bill?</b><span>We're one message away.</span></div>${wa ? `<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hello Nayash Group, I have a question about my billing for ${k.title}.`)}" target="_blank" rel="noopener">WhatsApp us</a>` : ""}</footer>
   </div>`;
+  clientLazyPics(); clientFirstPassword();
 }
 // --- client pays from the link: UPI, bank transfer with copy buttons, and "I've paid" back to the team ---
 const told = () => { try { return JSON.parse(localStorage.getItem("nisc-told-" + (window.NIS_CLIENT?.token || "")) || "{}"); } catch { return {}; } };
@@ -5358,7 +5382,7 @@ function canEditDoc(d = doc) {
 const pendingVB = () => Object.values(pay).filter((v) => v.kind !== "advance" && v.sub && !v.appr);
 const pendingPO = () => Object.values(pos).filter((p) => (p.status || "draft") === "draft" && p.sub);
 const pendingDocs = () => Object.values(book).filter((b) => b.status === "draft" && b.sub);
-const apprCount = () => isAdm() ? pendingVB().length + pendingPO().length + pendingDocs().length + expWaiting().length : can("vbok") ? pmQueue().ok.length : 0;
+const apprCount = () => isAdm() ? pendingVB().length + pendingPO().length + pendingDocs().length + expWaiting().length + soReplies().length : can("vbok") ? pmQueue().ok.length : 0;
 function pmQueue() {
   const lim = num(RL().approve_upto), E = expWaiting(), V = pendingVB();
   return { lim, ok: [...E.filter((x) => num(x.amount) <= lim).map((x) => ({ k: "exp", x })), ...V.filter((v) => num(v.amount) <= lim).map((v) => ({ k: "vb", x: v }))], over: [...E.filter((x) => num(x.amount) > lim).map((x) => ({ k: "exp", x })), ...V.filter((v) => num(v.amount) > lim).map((v) => ({ k: "vb", x: v }))] };
@@ -5371,10 +5395,11 @@ const stampSm = (t, cls = "") => `<span class="rk-st ${cls}">${esc(t)}</span>`;
 // ---- Approvals (partners) ----
 function openApprovals() {
   if (!isAdm()) return openDesk();
-  const D = pendingDocs(), P = pendingPO(), V = pendingVB(), E = expWaiting(), n = D.length + P.length + V.length + E.length;
+  const D = pendingDocs(), P = pendingPO(), V = pendingVB(), E = expWaiting(), R = soReplies(), n = D.length + P.length + V.length + E.length + R.length;
   const by = (o) => o.sub ? `${esc(o.sub.name || o.sub.by)} · ${whenAgo(o.sub.at)}` : "";
   const sec = (t, sub, rows) => rows ? `<section class="ap-s"><h4>${t}<em>${sub}</em></h4>${rows}</section>` : "";
   openDrawer("Approvals", `<div class="ap-hero"><img src="${nayoPic(n ? "stamp-show" : "thumbs-up")}" alt=""><div><span>Waiting for a partner</span><b>${n ? `${n} to check` : "All clear"}</b><em>${n ? "Nothing below counts in your books until you approve it." : "When your team makes a bill, a PO or a vendor bill, it waits here for your OK."}</em></div></div>
+    ${sec("Client replies", "on designs you sent for approval", R.map((s) => `<article class="ap-t so-rp ${s.status}"><div class="ap-l"><span class="ap-k">${esc(s.kind || "Design")} · ${esc(projName(s.contractId))}</span><b>${esc(s.title)}</b><em>${s.status === "approved" ? `Approved and signed “${esc(s.reply.sig)}” · ${soWhen(s.reply.at)}` : `${esc(s.reply.name || "Client")} asked for changes · ${soWhen(s.reply.at)}`}</em>${s.status === "changes" ? `<p class="so-q">“${esc(s.reply.note)}”</p>` : ""}</div><div class="ap-r">${stampSm(s.status === "approved" ? "Approved" : "Changes", s.status === "approved" ? "g" : "a")}<button type="button" class="btn" data-sos="${esc(s.id)}">Got it</button></div></article>`).join(""))}
     ${sec("Client bills", "drafts from client billing", D.map((b) => `<article class="ap-t"><div class="ap-l"><span class="ap-k">${esc(TYPES[b.type]?.name || "")} · ${esc(projName(b.contractId))}</span><b>${esc(b.client?.name || "Client")}</b><em>${esc(b.no || "")} · made by ${by(b)}</em></div><div class="ap-r"><strong>${money(calc(b).total)}</strong><button type="button" class="btn red" data-apd="${esc(b.id)}">Check & issue</button></div></article>`).join(""))}
     ${sec("Purchase orders", "drafts from purchase", P.map((p) => `<article class="ap-t"><div class="ap-l"><span class="ap-k">PO · ${esc(projName(p.contractId))}</span><b>${esc(p.vendor?.name || "Vendor")}</b><em>${esc(p.no || "Draft")} · made by ${by(p)}</em></div><div class="ap-r"><strong>${money(poTot(p))}</strong><button type="button" class="btn red" data-app="${esc(p.id)}">Check & issue</button></div></article>`).join(""))}
     ${sec("Vendor bills", "entered by purchase", V.map((v) => `<article class="ap-t"><div class="ap-l"><span class="ap-k">${esc(v.cat || "Vendor bill")} · ${esc(projName(v.contractId))}</span><b>${esc(v.vendor?.name || "Vendor")}</b><em>${esc(v.no || "")} · ${fmtD(v.date)} · entered by ${by(v)}</em></div><div class="ap-r"><strong>${money(num(v.amount))}</strong><div class="ap-b"><button type="button" class="btn" data-ape="${esc(v.id)}">Open</button><button type="button" class="btn red" data-apv="${esc(v.id)}">Approve</button></div></div></article>`).join(""))}
@@ -5386,6 +5411,7 @@ function openApprovals() {
     const o = e.target.closest("[data-ape]"); if (o) return payForm(pay[o.dataset.ape]);
     const v = e.target.closest("[data-apv]"); if (v) { v.disabled = true; await approveVB(pay[v.dataset.apv]); note("Approved. It now counts in the project's costs and accounts can pay it."); return openApprovals(); }
     if (e.target.closest('[data-nv="__site"]')) return openSite("new");
+    const so = e.target.closest("[data-sos]"); if (so) { so.disabled = true; await soSeen(so.dataset.sos); return openApprovals(); }
   };
 }
 const poTot = (p) => { try { return num(poTotal(p).total); } catch { return 0; } };
@@ -5569,10 +5595,12 @@ function openClients() {
       <div class="cl-av">${esc(initials(x.c.name))}</div><div class="cl-b"><b>${esc(x.c.name)}</b><em>${esc([x.c.phone, x.c.email].filter(Boolean).join(" · ") || "No phone or email saved")}</em>${x.c.gstin ? `<em>GSTIN ${esc(x.c.gstin)}</em>` : ""}
       <div class="cl-ps">${x.ks.map((k) => `<span>${esc(k.title)}</span>`).join("") || `<span class="q">No contract</span>`}</div></div>
       ${money2 ? `<div class="cl-m"><div><small>Billed</small><b>${x.n}</b></div><div><small>Received</small><b class="g">${lakh(x.recd)}</b></div><div><small>To collect</small><b class="${x.due > 0.5 ? (x.late ? "r" : "a") : ""}">${lakh(x.due)}</b></div></div>` : ""}
-      <div class="cl-a">${x.c.phone ? `<a class="btn" href="https://wa.me/${esc(String(x.c.phone).replace(/\D/g, "").replace(/^(?=\d{10}$)/, "91"))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${isAdm() && window.NIS_LINKS ? x.ks.map((k) => `<button type="button" class="btn" data-cll="${esc(k.id)}">Client link${x.ks.length > 1 ? " · " + esc(k.title) : ""}</button>`).join("") : ""}${can("see") ? `<button type="button" class="btn" data-clb="${i}">Bills</button>` : ""}</div></article>`).join("") || `<div class="msg">No clients yet. They appear when you add a contract or save a bill.</div>`}</div>
-    ${isAdm() ? `<p class="cl-note">Client logins (their own app instead of a link) come next.</p>` : ""}`);
+      ${isAdm() && soList().some((s) => x.ks.some((k) => k.id === s.contractId)) ? `<div class="cl-so">${soList().filter((s) => x.ks.some((k) => k.id === s.contractId)).slice(0, 4).map((s) => `<span class="${s.status}" title="${esc(s.reply?.note || "")}"><b>${esc(s.title)}</b><em>${s.status === "approved" ? `Approved by ${esc(s.reply?.sig || s.reply?.name || "")}` : s.status === "changes" ? "Changes asked" : "Waiting"}</em></span>`).join("")}</div>` : ""}
+      <div class="cl-a">${isAdm() && window.NIS_TEAM?.clients ? `<button type="button" class="btn red" data-cla="${i}">App login</button><button type="button" class="btn" data-clq="${i}">Ask to approve</button>` : ""}${x.c.phone ? `<a class="btn" href="https://wa.me/${esc(String(x.c.phone).replace(/\D/g, "").replace(/^(?=\d{10}$)/, "91"))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${isAdm() && window.NIS_LINKS ? x.ks.map((k) => `<button type="button" class="btn" data-cll="${esc(k.id)}">Client link${x.ks.length > 1 ? " · " + esc(k.title) : ""}</button>`).join("") : ""}${can("see") ? `<button type="button" class="btn" data-clb="${i}">Bills</button>` : ""}</div></article>`).join("") || `<div class="msg">No clients yet. They appear when you add a contract or save a bill.</div>`}</div>
+    ${isAdm() ? `<p class="cl-note">Clients sign in at billing.nayash.in with the login you make here. Client links keep working too.</p>` : ""}`);
   $("#clQ").oninput = (e) => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll("#clL .cl-c").forEach((c) => (c.hidden = q && !c.dataset.q.includes(q))); };
-  $("#clL").onclick = (e) => { const l = e.target.closest("[data-cll]"); if (l && contracts[l.dataset.cll]) return clientLink(contracts[l.dataset.cll]);
+  $("#clL").onclick = (e) => { const a2 = e.target.closest("[data-cla]"); if (a2) return clientLogins(L[a2.dataset.cla]); const q2 = e.target.closest("[data-clq]"); if (q2) return askApproval(L[q2.dataset.clq]);
+    const l = e.target.closest("[data-cll]"); if (l && contracts[l.dataset.cll]) return clientLink(contracts[l.dataset.cll]);
     const b = e.target.closest("[data-clb]"); if (b) { SV.f = "all"; SV.q = L[b.dataset.clb].c.name; $("#bBook").click(); setTimeout(() => { const i = document.querySelector("#dBody input[type=search], #dBody .sv-q, #dBody input"); if (i) { i.value = L[b.dataset.clb].c.name; i.dispatchEvent(new Event("input", { bubbles: true })); } }, 60); } };
 }
 // ---- home: "make something new" ----
@@ -5582,6 +5610,132 @@ function openNewSheet() {
     <h5 class="nw-h">For a vendor</h5><div class="nw-g">${T("newpo", "PO", "Purchase order", "Order before you buy")}${T("addvb", "▤", "Vendor bill", "Snap or type it")}${T("out", "↑", "Money out", "You paid a vendor")}</div>`);
   setTimeout(() => document.querySelectorAll("#dBody .nw-g").forEach((g) => { if (!g.children.length) { g.previousElementSibling?.remove(); g.remove(); } }), 0);
 }
+// ===== the client app: clients sign in, see their project, pay, and approve designs =====
+let signoffs = {};
+const soList = (cid) => Object.values(signoffs).filter((s) => !cid || s.contractId === cid).sort((a, b) => String(b.askedAt).localeCompare(String(a.askedAt)));
+const soWhen = (s) => { try { return new Date(s).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
+function shrinkDesign(file) { // design pictures stay sharp enough to judge, ~150 KB
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { let side = 1700, q = 0.72, out = ""; for (let i = 0; i < 6; i++) { const k = Math.min(1, side / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL("image/jpeg", q); if (out.length < 210000) break; side *= 0.85; q = Math.max(0.5, q - 0.05); } URL.revokeObjectURL(u); res(out); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("photo")); }; im.src = u; });
+}
+// --- in the client's passbook ---
+function clientAppBar(k) {
+  const A = window.NIS_CLIENT?.app; if (!A) return "";
+  return `<div class="pa-bar"><div class="pa-ps">${A.projects.length > 1 ? A.projects.map((p) => `<button type="button" class="${p.id === k.id ? "on" : ""}" data-pago="${esc(p.id)}">${esc(p.title)}</button>`).join("") : `<span class="pa-k">Your Nayash app</span>`}</div><button type="button" class="pa-me" data-paout title="Sign out"><i>${esc(initials(A.name || A.email))}</i><span>Sign out</span></button></div>`;
+}
+function clientSignoffs(k, part) {
+  const A = window.NIS_CLIENT?.app; if (!A) return ""; const L = soList(k.id), W = L.filter((s) => s.status === "waiting"), D = L.filter((s) => s.status !== "waiting");
+  const pics = (s) => (s.photos || []).length ? `<div class="so-pics">${s.photos.map((p) => `<button type="button" class="so-pic" data-soph="${esc(p)}" aria-label="Open picture"><img data-lazy="${esc(p)}" alt=""></button>`).join("")}</div>` : "";
+  if (part === "wait") return W.length ? `<section class="pp-sec so-wait"><h2>Waiting for your approval</h2><p class="pp-note">Look through each one. Approve it, or tell us what to change. Work starts only after your approval.</p>
+    ${W.map((s) => `<article class="so-c"><div class="so-hd"><span class="so-k">${esc(s.kind || "Design")} · sent ${fmtD(String(s.askedAt).slice(0, 10))}</span><b>${esc(s.title)}</b>${s.note ? `<p>${esc(s.note)}</p>` : ""}</div>${pics(s)}
+      <div class="so-a"><button type="button" class="so-ok" data-soyes="${esc(s.id)}">Approve and sign</button><button type="button" class="so-no" data-sono="${esc(s.id)}">Ask for changes</button></div></article>`).join("")}</section>` : "";
+  return D.length ? `<section class="pp-sec"><h2>Your approvals</h2><div class="so-hist">${D.map((s) => `<article class="so-h ${s.status}"><div><b>${esc(s.title)}</b><em>${s.status === "approved" ? `Approved ${soWhen(s.reply?.at)}` : `Changes asked ${soWhen(s.reply?.at)}`}</em>${s.status === "changes" && s.reply?.note ? `<p>“${esc(s.reply.note)}”</p>` : ""}</div>${s.status === "approved" ? `<span class="so-sig"><i>${esc(s.reply?.sig || "")}</i><small>signed</small></span>` : `<span class="rk-st a">With Nayash</span>`}</article>`).join("")}</div></section>` : "";
+}
+function clientLazyPics() { document.querySelectorAll("#portal img[data-lazy]").forEach(async (im) => { const id = im.dataset.lazy; im.removeAttribute("data-lazy"); try { const d = await window.NIS_PHOTO(id); if (d) im.src = d; } catch {} }); }
+function signSheet(id, mode) {
+  const s = signoffs[id], A = window.NIS_CLIENT?.app; if (!s || !A) return;
+  const el = document.createElement("div"); el.className = "ps"; el.id = "ps";
+  el.innerHTML = `<div class="ps-scrim" data-x></div><div class="ps-pan" role="dialog" aria-modal="true" aria-label="${mode === "yes" ? "Approve" : "Ask for changes"}">
+    <div class="ps-tk"><img src="${pic(mode === "yes" ? "thumbs-up" : "think")}" alt=""><div><span>${mode === "yes" ? "Approve and sign" : "Ask for changes"}</span><b class="so-tt">${esc(s.title)}</b><em>${esc(contracts[s.contractId]?.title || "")}</em></div><button type="button" class="ps-x" data-x aria-label="Close">×</button></div>
+    ${mode === "yes" ? `<section class="ps-w"><p class="ps-sm">Type your full name. It's saved with the date and time as your signature on this approval.</p>
+      <div class="so-pad"><input id="soSig" maxlength="80" autocomplete="name" placeholder="Your full name" value=""><span class="so-line">Signature</span></div>
+      <label class="so-chk"><input type="checkbox" id="soAg"> I've seen this and approve it as shown.</label></section>`
+    : `<section class="ps-w"><p class="ps-sm">Tell us what you'd like changed. Your designer will update it and send it back here.</p><textarea id="soNote" rows="5" maxlength="1000" placeholder="For example: make the wardrobe shutters lighter, and move the TV unit 1 foot left"></textarea></section>`}
+    <div class="ps-m" id="soM" role="status"></div><button type="button" class="ps-go" id="soGo">${mode === "yes" ? "Approve and sign" : "Send to Nayash Group"}</button></div>`;
+  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  const close = () => { el.remove(); document.body.style.overflow = ""; };
+  el.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-x]")) return close();
+    if (!e.target.closest("#soGo")) return; const m = $("#soM"), go = $("#soGo");
+    const sig = mode === "yes" ? $("#soSig").value.trim() : "", note = mode === "no" ? $("#soNote").value.trim() : "";
+    if (mode === "yes" && sig.length < 3) return (m.textContent = "Type your full name to sign.");
+    if (mode === "yes" && !$("#soAg").checked) return (m.textContent = "Tick the box to confirm.");
+    if (mode === "no" && note.length < 3) return (m.textContent = "Say what you'd like changed.");
+    go.disabled = true; go.textContent = "Sending…"; m.textContent = "";
+    try { await A.sign(id, mode === "yes" ? "approved" : "changes", sig, note); close(); alertMsg(mode === "yes" ? "Approved. Thank you! We'll get started." : "Sent. We'll update it and send it back here."); }
+    catch (er) { go.disabled = false; go.textContent = mode === "yes" ? "Approve and sign" : "Send to Nayash Group"; m.textContent = /already/.test(er.message) ? "This was already answered." : navigator.onLine === false ? "You're offline. Connect and try again." : "Couldn't send that. Please try again."; }
+  });
+  setTimeout(() => (mode === "yes" ? $("#soSig") : $("#soNote"))?.focus(), 60);
+}
+function clientFirstPassword() {
+  const A = window.NIS_CLIENT?.app; if (!A?.temp || $("#npw")) return;
+  const el = document.createElement("div"); el.id = "npw"; el.innerHTML = `<form class="npw-c"><img src="${pic("wave")}" alt=""><span class="pw-k">Welcome${A.name ? ", " + esc(String(A.name).replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0]) : ""}</span><h2>Choose your own password</h2><p>The one we sent works only once. After this, open billing.nayash.in and sign in with your email and this password.</p>
+    <label>New password<input type="password" id="npA" autocomplete="new-password" minlength="8" required></label><label>Once more<input type="password" id="npB" autocomplete="new-password" required></label><div class="ng-err" id="npE"></div><button type="submit" class="btn red">Save and open my project</button></form>`;
+  document.body.appendChild(el);
+  el.querySelector("form").onsubmit = async (e) => { e.preventDefault(); const a = $("#npA").value, b = $("#npB").value, er = $("#npE");
+    if (a.length < 8) return (er.textContent = "Use at least 8 characters."); if (a !== b) return (er.textContent = "The two don't match.");
+    try { await A.setPassword(a); el.remove(); alertMsg("Password saved."); } catch (x) { er.textContent = x.message || "Couldn't save it."; } };
+}
+document.addEventListener("click", (e) => {
+  if (!window.NIS_CLIENT?.app || !e.target.closest("#portal")) return; const A = window.NIS_CLIENT.app; let x;
+  if ((x = e.target.closest("[data-pago]"))) return x.classList.contains("on") ? null : A.go(x.dataset.pago);
+  if (e.target.closest("[data-paout]")) return A.signOut();
+  if ((x = e.target.closest("[data-soyes]"))) return signSheet(x.dataset.soyes, "yes");
+  if ((x = e.target.closest("[data-sono]"))) return signSheet(x.dataset.sono, "no");
+  if ((x = e.target.closest("[data-soph]"))) return photoView(x.dataset.soph);
+});
+// --- partners: client logins and asking for approval ---
+async function clientLogins(x) {
+  if (!isAdm() || !window.NIS_TEAM?.clients) return;
+  const ids = new Set(x.ks.map((k) => k.id));
+  openDrawer("Client app · " + x.c.name, `<div class="tm-hero"><div><span>Their own app, not a link</span><b>Client logins</b><em>Each person signs in at billing.nayash.in and sees only their project: stages, bills, paying and design approvals. Joint owners can each have a login.</em></div></div><div id="ckL"><div class="msg">Loading…</div></div>
+    <section class="ck-add"><h5 class="nw-h">Add a login</h5><label class="tf-f"><span>Name</span><input class="inp" id="ckN" value="${esc(x.c.name)}" maxlength="80"></label><label class="tf-f"><span>Email</span><input class="inp" id="ckE" type="email" value="${esc(x.c.email || "")}" placeholder="name@example.com"></label>
+    <div class="tf-f"><span>Projects</span><div class="tf-ps">${x.ks.map((k) => `<button type="button" data-ckp="${esc(k.id)}" aria-pressed="true">${esc(k.title)}</button>`).join("") || `<em>Add a contract for this client first.</em>`}</div></div>
+    <div class="msg" id="ckM"></div><div class="tf-go"><button type="button" class="btn red" id="ckGo" ${x.ks.length ? "" : "disabled"}>Make their login</button></div></section>`);
+  const sel = new Set(ids); let L = [];
+  const draw = () => { const mine = L.filter((c) => (c.contracts || []).some((id) => ids.has(id)));
+    $("#ckL").innerHTML = mine.length ? mine.map((c) => `<article class="tm-c r-ca"><div class="tm-av">${esc(initials(c.name || c.email))}</div><div class="tm-b"><b>${esc(c.name || c.email)}</b><em>${esc(c.email)}</em><div class="tm-m">${(c.contracts || []).map((id) => `<span>${esc(contracts[id]?.title || id)}</span>`).join("")}</div><p class="tm-last">${c.last ? `Last in ${whenAgo(c.last)}` : "Hasn't signed in yet"}</p></div>
+      <div class="tm-a"><button type="button" class="btn" data-ckr="${esc(c.email)}">New password</button><button type="button" class="btn quiet" data-ckx="${esc(c.email)}">Remove</button></div></article>`).join("") : `<div class="msg">No logins yet for ${esc(x.c.name)}.</div>`; };
+  try { L = (await NIS_TEAM.clients()).clients || []; } catch (e) { $("#ckL").innerHTML = `<div class="msg">${esc(e.message)}</div>`; } draw();
+  $("#dBody").onclick = async (e) => {
+    const p = e.target.closest("[data-ckp]"); if (p) { sel.has(p.dataset.ckp) ? sel.delete(p.dataset.ckp) : sel.add(p.dataset.ckp); p.setAttribute("aria-pressed", sel.has(p.dataset.ckp)); return; }
+    const r = e.target.closest("[data-ckr]"); if (r) { if (r.dataset.armed !== "1") { r.dataset.armed = "1"; r.textContent = "Tap again to reset"; return; } r.disabled = true; try { const j = await NIS_TEAM.clientReset(r.dataset.ckr); clientSlip(L.find((c) => c.email === r.dataset.ckr) || { email: r.dataset.ckr }, j.pass, x); } catch (er) { note(er.message); r.disabled = false; } return; }
+    const d = e.target.closest("[data-ckx]"); if (d) { if (d.dataset.armed !== "1") { d.dataset.armed = "1"; d.textContent = "Tap again to remove"; return; } d.disabled = true; try { await NIS_TEAM.clientRemove(d.dataset.ckx); note("Removed. They're signed out."); clientLogins(x); } catch (er) { note(er.message); d.disabled = false; } return; }
+    if (e.target.closest("#ckGo")) { const email = $("#ckE").value.trim().toLowerCase(), name = $("#ckN").value.trim(), m = $("#ckM");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return (m.textContent = "Check the email address."); if (!sel.size) return (m.textContent = "Pick at least one project.");
+      $("#ckGo").disabled = true; m.textContent = "Making the login…";
+      try { const old = L.find((c) => c.email === email), j = await NIS_TEAM.clientSave({ email, name, contracts: [...new Set([...(old?.contracts || []), ...sel])] });
+        if (j.pass) clientSlip({ email, name }, j.pass, x); else { note(j.existing ? "Added. They already have a login, so they use their own password." : "Saved."); clientLogins(x); } }
+      catch (er) { m.textContent = er.message; $("#ckGo").disabled = false; } }
+  };
+}
+function clientSlip(c, pass, x) {
+  const first = String(c.name || x.c.name || "").replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
+  const msg = `Hello ${first}, your Nayash Group app is ready.\nOpen https://billing.nayash.in and sign in:\nEmail: ${c.email}\nOne-time password: ${pass}\nYou'll choose your own password the first time. In the app you can follow every stage of your project, see and pay your bills, and approve designs.\n– Nayash Group`;
+  const ph = String(x.c.phone || "").replace(/\D/g, ""), wa = ph.length === 10 ? "91" + ph : ph;
+  openDrawer("Client login ready", `<div class="pw"><div class="pw-tk"><span class="pw-k">Client app · ${esc(x.c.name)}</span><b>${esc(c.name || c.email)}</b><em>${esc(c.email)}</em><code>${esc(pass)}</code><small>Shown once. They choose their own password when they first sign in.</small></div>
+    <div class="pw-a"><a class="btn red" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a><button type="button" class="btn" id="psC">Copy message</button><button type="button" class="btn" id="psB">Done</button></div></div>`);
+  $("#psC").onclick = async () => { try { await navigator.clipboard.writeText(msg); note("Copied."); } catch { note("Couldn't copy."); } };
+  $("#psB").onclick = () => clientLogins(x);
+}
+function askApproval(x, pre) {
+  if (!isAdm()) return; const files = []; let cid = pre || x.ks[0]?.id;
+  openDrawer("Ask for approval", `<div class="tm-hero"><div><span>Design sign-off</span><b>Ask ${esc(String(x.c.name).replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0])} to approve</b><em>It shows at the top of their app. They approve by signing with their name, or tell you what to change.</em></div></div>
+    <div class="tf">${x.ks.length > 1 ? `<div class="tf-f"><span>Project</span><div class="tf-ps">${x.ks.map((k) => `<button type="button" data-aqk="${esc(k.id)}" aria-pressed="${k.id === cid}">${esc(k.title)}</button>`).join("")}</div></div>` : ""}
+    <div class="tf-f"><span>What is it</span><div class="tf-ps">${["Layout", "3D design", "Material board", "Quotation", "Other"].map((t, i) => `<button type="button" data-aqt="${t}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div></div>
+    <label class="tf-f"><span>Title</span><input class="inp" id="aqT" maxlength="90" placeholder="Master bedroom: wardrobe and bed back wall"></label>
+    <label class="tf-f"><span>Note to the client <em>(optional)</em></span><textarea class="inp" id="aqN" rows="3" maxlength="800" placeholder="Walnut veneer with fluted glass; handles in brushed brass"></textarea></label>
+    <div class="tf-f"><span>Pictures <em>(up to 4)</em></span><div class="aq-ph" id="aqP"><label class="aq-add"><input type="file" accept="image/*" multiple id="aqF" hidden>＋ Add</label></div></div>
+    <div class="msg" id="aqM"></div><div class="tf-go"><button type="button" class="btn red" id="aqGo">Send to their app</button></div></div>`);
+  let kind = "Layout";
+  const drawP = () => { $("#aqP").querySelectorAll(".aq-t").forEach((t) => t.remove()); files.forEach((d, i) => $("#aqP").insertAdjacentHTML("beforeend", `<span class="aq-t"><img src="${d}" alt=""><button type="button" data-aqx="${i}" aria-label="Remove">×</button></span>`)); $("#aqP .aq-add").hidden = files.length >= 4; };
+  $("#aqF").onchange = async (e) => { for (const f of [...e.target.files].slice(0, 4 - files.length)) { try { files.push(await shrinkDesign(f)); } catch {} } e.target.value = ""; drawP(); };
+  $("#dBody").onclick = async (e) => { let t;
+    if ((t = e.target.closest("[data-aqk]"))) { cid = t.dataset.aqk; document.querySelectorAll("[data-aqk]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.aqk === cid)); return; }
+    if ((t = e.target.closest("[data-aqt]"))) { kind = t.dataset.aqt; document.querySelectorAll("[data-aqt]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.aqt === kind)); return; }
+    if ((t = e.target.closest("[data-aqx]"))) { files.splice(+t.dataset.aqx, 1); return drawP(); }
+    if (!e.target.closest("#aqGo")) return; const title = $("#aqT").value.trim(), m = $("#aqM");
+    if (!cid) return (m.textContent = "Add a contract for this client first."); if (title.length < 3) return (m.textContent = "Give it a title."); if (!files.length && !$("#aqN").value.trim()) return (m.textContent = "Add a picture or a note.");
+    $("#aqGo").disabled = true; m.textContent = "Sending…";
+    try { const id = "so" + uid(), ph = []; for (const d of files) { const pid = "sp" + uid(); await NIS_TEAM.photoAdd(pid, d); ph.push(pid); }
+      const v = { id, contractId: cid, kind, title, note: $("#aqN").value.trim(), photos: ph, status: "waiting", askedAt: new Date().toISOString(), askedBy: meName() };
+      signoffs[id] = v; await db.collection(base() + "/lists/signoffs").doc(id).set(v); note("Sent. It's waiting in their app."); openClients(); }
+    catch (er) { m.textContent = er.message || "Couldn't send it."; $("#aqGo").disabled = false; }
+  };
+}
+const soReplies = () => soList().filter((s) => s.reply && !s.seen);
+async function soSeen(id) { const s = signoffs[id]; if (!s) return; const v = { ...s, seen: true }; signoffs[id] = v; await db.collection(base() + "/lists/signoffs").doc(id).set(v); }
 function openSettings() {
   openDrawer("Settings", `<div class="set-g">
     <button type="button" class="set-i" data-nv="co"><i>🏢</i><span><b>Company details</b><em>GSTIN, address, bank and UPI print on every bill</em></span></button>

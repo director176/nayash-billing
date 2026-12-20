@@ -142,15 +142,16 @@
 
   /* ---------- client view: a private link, read-only, no sign-in ---------- */
   const TOKEN = new URLSearchParams(location.search).get("c");
-  if (TOKEN) {
-    const CK = "nis-client-" + TOKEN.slice(0, 12);
+  const CLI = !TOKEN && !new URLSearchParams(location.search).get("s") ? rd("nis-client", null) : null; // a client signed in with their own login
+  if (TOKEN || CLI?.cid) {
+    const CK = TOKEN ? "nis-client-" + TOKEN.slice(0, 12) : "nis-client-app-" + CLI.cid;
     cache = rd(CK, {}); loaded = false;
     const RO = { ...DB };
     const ro = () => Promise.reject({ code: "readonly" });
     const wrapDoc = (r) => ({ ...r, set: ro, update: ro, delete: ro });
     RO.doc = (p) => wrapDoc(docRef(p));
     RO.collection = (c) => { const r = collRef(c); return { ...r, doc: (id) => wrapDoc(r.doc(id)), add: ro }; };
-    const PK = "nis-pin-" + TOKEN.slice(0, 12);
+    const PK = "nis-pin-" + (TOKEN || "app").slice(0, 12);
     const pinGet = () => rd(PK, "") || "";
     const pinGate = (msg, locked) => { // the passbook stays shut until the client's PIN is entered; this phone then remembers it
       let g = document.getElementById("nisPin");
@@ -165,16 +166,23 @@
           const st = await gateNow(); if (st === "locked") return pinGate("Too many wrong tries. Please wait 15 minutes, or ask Nayash Group for help.", true);
           pinGate("That PIN didn't match. Please check the message from Nayash Group."); } catch { m.textContent = "No connection. Try again."; f.querySelector("button").disabled = false; } };
     };
-    const gateNow = async () => { const { data, error } = await sb.rpc("nis_client_gate", { t: TOKEN }); if (error) throw error; return data; };
-    const fetchBook = async (p) => { const { data, error } = await sb.rpc("nis_client_book", p ? { t: TOKEN, p } : { t: TOKEN }); if (error) throw error; return data || []; };
+    const gateNow = async () => { if (!TOKEN) return "open"; const { data, error } = await sb.rpc("nis_client_gate", { t: TOKEN }); if (error) throw error; return data; };
+    const fetchBook = async (p) => {
+      if (!TOKEN) { const { data, error } = await sb.rpc("nis_cl_book", { c: CLI.cid }); if (error) { if (/not yours|JWT|auth/i.test(error.message || "")) { leave(); return []; } throw error; } return data || []; }
+      const { data, error } = await sb.rpc("nis_client_book", p ? { t: TOKEN, p } : { t: TOKEN }); if (error) throw error; return data || []; };
+    const leave = async () => { try { await sb.auth.signOut(); } catch {} Object.keys(localStorage).filter((k) => /^nis-client/.test(k)).forEach((k) => localStorage.removeItem(k)); location.replace(location.pathname); };
     function apply(data) {
         const n = {}; (data || []).forEach((r) => (n[r.path] = r.data));
         cache = n; loaded = true; wr(CK, n); emitAll(); status("live");
         window.NIS_CLIENT.ok = !!Object.keys(n).length; window.NIS_CLIENT.cid = (Object.keys(n).find((k) => k.includes("/lists/contracts/")) || "").split("/").pop(); window.NIS_CLIENT.onload?.();
-        sb.rpc("nis_client_seen", { t: TOKEN }).then(() => {}, () => {});
+        if (TOKEN) sb.rpc("nis_client_seen", { t: TOKEN }).then(() => {}, () => {});
     }
     async function load() {
       if (!sb || navigator.onLine === false) { status("offline"); return; }
+      if (!TOKEN) { const { data } = await sb.auth.getSession(); if (!data?.session) return leave(); const u = data.session.user;
+        try { const { data: cm } = await sb.rpc("nis_cl_me"); if (!cm || !cm.projects?.length) return leave(); APP.name = cm.name; APP.email = cm.email; APP.projects = cm.projects; wr("nis-client-me", cm);
+          if (!cm.projects.some((x) => x.id === CLI.cid)) { wr("nis-client", { cid: cm.projects[0].id }); location.reload(); return; } } catch {}
+        APP.temp = !!u.user_metadata?.nis_temp; }
       try {
         const st = await gateNow();
         if (st === "locked") { wr(CK, {}); cache = {}; emitAll(); return pinGate("Too many wrong tries. Please wait 15 minutes, or ask Nayash Group for help.", true); }
@@ -185,7 +193,15 @@
         apply(await fetchBook());
       } catch (e) { console.warn(e); status("offline"); }
     }
-    window.NIS_CLIENT = { token: TOKEN, ok: null, pinNow: () => pinGet(), tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a, ...(pinGet() ? { pin: pinGet() } : {}) }); if (error) throw error; return data; } };
+    const me0 = rd("nis-client-me", {}) || {};
+    const APP = TOKEN ? null : { cid: CLI.cid, name: me0.name || "", email: me0.email || "", projects: me0.projects || [], temp: false,
+      go: (cid) => { wr("nis-client", { cid }); location.reload(); }, signOut: () => leave(), reload: () => load(),
+      sign: async (s2, decision, sig, note) => { const { error } = await sb.rpc("nis_cl_sign", { c: CLI.cid, s: s2, decision, sig: sig || "", note: note || "" }); if (error) throw new Error(error.message); await load(); },
+      photo: async (pid) => { const { data, error } = await sb.rpc("nis_cl_photo", { c: CLI.cid, pid }); if (error) throw error; return data; },
+      setPassword: async (pw) => { const { error } = await sb.auth.updateUser({ password: pw, data: { nis_temp: false } }); if (error) throw error; APP.temp = false; } };
+    window.NIS_CLIENT = { token: TOKEN || "app-" + CLI.cid, app: APP, ok: null, pinNow: () => pinGet(), tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline");
+      const { data, error } = TOKEN ? await sb.rpc("nis_client_paid", { t: TOKEN, ...a, ...(pinGet() ? { pin: pinGet() } : {}) }) : await sb.rpc("nis_cl_paid", { c: CLI.cid, ...a }); if (error) throw error; return data; } };
+    if (APP) { const memo = {}; window.NIS_PHOTO = async (id) => (memo[id] ||= await APP.photo(id)); }
     window.NIS_SYNC = true;
     window.claude = { use: async (n) => (n === "db" ? RO : n === "user" ? { id: async () => "nayash" } : null) };
     addEventListener("online", load);
@@ -200,7 +216,9 @@
   async function finish(user) {
     try {
       const { data, error } = await sb.rpc("nis_allowed");
-      if (!error && data !== true) { await sb.auth.signOut(); if (WHO) wipe(); gate(`${user.email} isn't on the Nayash invoice team yet.`); return; }
+      if (!error && data !== true) {
+        try { const { data: cm } = await sb.rpc("nis_cl_me"); if (cm && cm.projects?.length) { if (WHO) wipe(); wr("nis-client", { cid: cm.projects[0].id }); location.reload(); return; } } catch {}
+        await sb.auth.signOut(); if (WHO) wipe(); gate(`${user.email} isn't on the Nayash invoice team yet.`); return; }
     } catch {}
     let me = await whoAmI(user.email);
     if (me && me.until && me.until < new Date().toISOString().slice(0, 10)) { await sb.auth.signOut(); wipe(); gate("Your access to the Nayash books has ended. Ask a partner if you still need it."); return; }
@@ -231,7 +249,7 @@
           <label>Password<input id="ngPw" type="password" autocomplete="current-password" required></label>
           <button id="ngGo" type="submit">Open the studio</button>
           <div class="ng-err" id="ngErr" role="alert"></div>
-          <div class="ng-foot">Your login comes from a Nayash partner. Forgot your password? Ask them to reset it.</div>
+          <div class="ng-foot">For Nayash clients and team. Your login comes from Nayash Group; forgot your password? Ask us to reset it.</div>
         </form></div>`;
       document.body.appendChild(g);
       g.querySelector("form").onsubmit = async (e) => {
@@ -271,6 +289,8 @@
   };
   window.NIS_TEAM = {
     list: () => teamCall({ action: "list" }), save: (m) => teamCall({ action: "save", ...m }), reset: (email) => teamCall({ action: "reset", email }), remove: (email) => teamCall({ action: "remove", email }),
+    clients: () => teamCall({ action: "client_list" }), clientSave: (c) => teamCall({ action: "client_save", ...c }), clientReset: (email) => teamCall({ action: "client_reset", email }), clientRemove: (email) => teamCall({ action: "client_remove", email }),
+    photoAdd: async (id, data) => { const { error } = await sb.from("nis_photos").insert({ id, data }); if (error) throw error; },
     log: async (n = 120) => { const { data, error } = await sb.from("nis_log").select("at,email,op,path,kind,summary").order("at", { ascending: false }).limit(n); if (error) throw error; return data; },
   };
   window.NIS_LINKS = {
