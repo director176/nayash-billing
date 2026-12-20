@@ -4237,8 +4237,11 @@ function histDb(d) {
   const wrapColl = (c, path) => new Proxy(c, { get(t, n) { if (n === "doc") return (id) => wrapRef(t.doc(id), path + "/" + id); const v = t[n]; return typeof v === "function" ? v.bind(t) : v; } });
   return new Proxy(d, { get(t, n) { if (n === "__hist") return true; if (n === "collection") return (p) => wrapColl(t.collection(p), p); if (n === "doc") return (p) => wrapRef(t.doc(p), p); const v = t[n]; return typeof v === "function" ? v.bind(t) : v; } });
 }
+const HIST_QUIET = ["ca", "caSent", "markup", "next", "aiUse", "alertsSent"]; // things the app remembers by itself: not a step to undo
+const coChanged = (x) => { const b = x.b || {}, a = x.a || {}; return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])); };
 function histClose() {
   const g = HIST.cur; HIST.cur = null; if (!g) return;
+  for (const p of Object.keys(g.db)) if (/\/lists\/settings\/company$/.test(p) && coChanged(g.db[p]).every((k) => HIST_QUIET.includes(k)) && Object.keys(g.db).length === 1) delete g.db[p];
   for (const m of [g.ls, g.db]) for (const k of Object.keys(m)) if (JSON.stringify(m[k].b) === JSON.stringify(m[k].a)) delete m[k];
   if (!Object.keys(g.ls).length && !Object.keys(g.db).length) return;
   g.label = histLabel(g); HIST.undo.push(g); if (HIST.undo.length > 40) HIST.undo.shift(); HIST.redo = []; histUI(); histToast(g.label, "undo");
@@ -4252,27 +4255,36 @@ function histLabel(g) { // say what the step was, in words
   const cd = docs.find((d) => d.a && d.b); if (cd) return `${cd.b.status !== cd.a.status ? `${cd.a.no || "Bill"} marked ${cd.a.status}` : `Changed ${cd.a.no || "bill"}`}`;
   const one = (re, w, f) => { const e = E.find(([p]) => re.test(p)); if (!e) return ""; const [, x] = e, v = x.a || x.b || {}; return `${!x.a ? "Deleted" : !x.b ? "New" : "Changed"} ${w} ${f(v) || ""}`.trim(); };
   return one(/\/payables\//, "vendor bill", (v) => [v.vendor?.name, v.no].filter(Boolean).join(" ")) || one(/\/pos\//, "PO", (v) => v.no || v.vendor?.name) || one(/\/expenses\//, "site expense", (v) => v.amount ? money(num(v.amount)) : "")
-    || one(/\/contracts\//, "contract", (v) => v.title) || one(/\/claims\//, "client claim", (v) => v.client) || (E.some(([p]) => /company$/.test(p)) ? (() => { const x = g.db[E.find(([p]) => /company$/.test(p))[0]]; return (x.a?.tdsDep || []).length !== (x.b?.tdsDep || []).length ? "TDS deposit entry" : "Company settings"; })() : "")
+    || one(/\/contracts\//, "contract", (v) => v.title) || one(/\/claims\//, "client claim", (v) => v.client) || (E.some(([p]) => /company$/.test(p)) ? (() => { const x = g.db[E.find(([p]) => /company$/.test(p))[0]], ch = coChanged(x).filter((k) => !HIST_QUIET.includes(k));
+      const N = { tdsDep: (x.a?.tdsDep || []).length > (x.b?.tdsDep || []).length ? "Added a TDS deposit" : "Removed a TDS deposit", tdsV: "Changed a vendor's TDS type", sign: x.a?.sign ? "Changed the signature" : "Removed the signature", fixed: "Changed monthly fixed costs", cashNow: "Updated bank balance", cashAt: "" };
+      const named = ch.map((k) => N[k]).filter((v) => v !== undefined && v !== ""); return named[0] || (ch.length ? "Changed company details" : "Company details"); })() : "")
     || (String($("#msg")?.textContent || "").trim().replace(/\.$/, "").slice(0, 80) || "Change");
 }
 async function histApply(dir) { // dir: "undo" puts things back as they were; "redo" does it again
   const from = HIST[dir], g = from[from.length - 1]; if (!g) return note(dir === "undo" ? "Nothing to undo." : "Nothing to redo.");
   const want = dir === "undo" ? "a" : "b", put = dir === "undo" ? "b" : "a";
-  if (db) for (const [p, x] of Object.entries(g.db)) { // someone else changed it since? don't overwrite their work
-    let now = null; try { const s = await db.doc(p).get(); now = s.exists ? s.data() : null; } catch {}
-    if (JSON.stringify(now) !== JSON.stringify(x[want])) return note(`Can't ${dir}: “${g.label}” was changed again after that. Fix it by hand.`);
+  const plan = {}; // what each record becomes
+  if (db) for (const [p, x] of Object.entries(g.db)) { // changed again since? don't overwrite the newer work
+    let now = null; try { const s = await db.doc(p).get(); now = s.exists ? JSON.parse(JSON.stringify(s.data())) : null; } catch {}
+    if (/\/lists\/settings\/company$/.test(p) && now) { // company details: only the fields this step touched
+      const K = coChanged(x).filter((k) => !HIST_QUIET.includes(k));
+      if (K.some((k) => JSON.stringify(now[k]) !== JSON.stringify((x[want] || {})[k]))) { from.pop(); histUI(); return note(`“${g.label}” was changed again afterwards, so it can't be undone safely. It's been taken off the undo list.`); }
+      const v = { ...now }; coChanged(x).forEach((k) => { if (HIST_QUIET.includes(k) && JSON.stringify(now[k]) !== JSON.stringify((x[want] || {})[k])) return; // a newer automatic change wins
+        (x[put] || {})[k] === undefined ? delete v[k] : (v[k] = x[put][k]); }); plan[p] = v; continue; }
+    if (JSON.stringify(now) !== JSON.stringify(x[want])) { from.pop(); histUI(); return note(`“${g.label}” was changed again afterwards, so it can't be undone safely. It's been taken off the undo list.`); }
+    plan[p] = x[put];
   }
   HIST.mute++;
   try {
     for (const [k, x] of Object.entries(g.ls)) { try { x[put] == null ? localStorage.removeItem(k) : localStorage.setItem(k, x[put]); } catch {} }
-    if (db) for (const [p, x] of Object.entries(g.db)) { const r = db.doc(p); x[put] == null ? await r.delete() : await r.set(x[put]); }
-    for (const [p, x] of Object.entries(g.db)) { const v = x[put], id = p.split("/").pop(); // memory for lists that aren't kept on the device
+    if (db) for (const p of Object.keys(g.db)) { const r = db.doc(p); plan[p] == null ? await r.delete() : await r.set(plan[p]); }
+    for (const [p, x] of Object.entries(g.db)) { const v = db ? plan[p] : x[put], id = p.split("/").pop(); // memory for lists that aren't kept on the device
       if (/\/lists\/expenses\//.test(p)) v ? (expenses[id] = v) : delete expenses[id];
       if (/\/lists\/claims\//.test(p)) v ? (claims[id] = v) : delete claims[id]; }
     if (!db) {
       book = LS.get("ng.book", {}); pay = LS.get("ng.pay", {}); pos = LS.get("ng.pos", {}); clients = LS.get("ng.clients", {}); co = { ...DEF_CO, ...LS.get("ng.co", {}) };
       const kc = LS.get("ng.contracts", null); if (kc) contracts = { ...contracts, ...kc }; }
-    if (db) for (const [p, x] of Object.entries(g.db)) { const v = x[put], id = p.split("/").pop();
+    if (db) for (const p of Object.keys(g.db)) { const v = plan[p], id = p.split("/").pop();
       if (/\/lists\/payables\//.test(p)) v ? (pay[id] = v) : delete pay[id];
       else if (/\/lists\/pos\//.test(p)) v ? (pos[id] = v) : delete pos[id];
       else if (/\/lists\/contracts\//.test(p)) v && !v.deleted ? (contracts[id] = v) : delete contracts[id];
