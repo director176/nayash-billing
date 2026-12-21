@@ -563,6 +563,24 @@ div.vh-r{cursor:default}
 .cl-ps button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 10px;font:600 11.5px/1.2 inherit;font-family:inherit;cursor:pointer}
 :root[data-night="1"] .vh-c strong.a,:root[data-night="1"] .vh-ra i.a{color:var(--gold)}
 @media (min-width:1000px){body:not(:has(.snav:empty)) #home{left:252px}body:not(:has(.snav:empty)) #home .hm-dock{display:none}}
+
+/* ---- payment voucher ---- */
+.pv-paper{padding:40px 44px 26px;color:#231f20;background:#fff}
+.pv-h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #231f20;padding-bottom:14px}
+.pv-h img{height:46px}
+.pv-t{text-align:right}.pv-t span{display:block;font-size:11px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#c9252c}.pv-t b{display:block;font-size:20px;font-weight:700;margin-top:3px}.pv-t em{display:block;font-style:normal;font-size:12px;color:#6b625b}
+.pv-top{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin:20px 0 8px;align-items:stretch}
+.pv-to span,.pv-sum span{display:block;font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#6b625b}
+.pv-to b{display:block;font-size:20px;margin-top:4px}.pv-to em{display:block;font-style:normal;font-size:12px;color:#6b625b;margin-top:2px}
+.pv-sum{position:relative;background:#231f20;color:#fff;border-radius:14px;padding:14px 16px;overflow:hidden}.pv-sum span{color:#dcbc72}.pv-sum b{display:block;font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums}
+.pv-seal{position:absolute;right:10px;bottom:6px;font-style:normal;border:2.5px solid #e5484f;color:#e5484f;font-weight:800;letter-spacing:3px;font-size:13px;padding:3px 9px;transform:rotate(-10deg);text-align:center;line-height:1.1}.pv-seal small{display:block;font-size:7.5px;letter-spacing:1px}
+.pv-words{margin:6px 0 14px;font-style:italic;font-size:13.5px;color:#414042}
+.pv-tb{width:100%;border-collapse:collapse;font-size:13px}.pv-paper .pv-tb th{background:none!important;letter-spacing:0;text-transform:none;font-size:12.5px;text-align:left;width:34%;font-weight:600;color:#6b625b;padding:8px 0;border-bottom:1px solid #eee5dc;vertical-align:top}.pv-tb td{padding:8px 0;border-bottom:1px solid #eee5dc;font-weight:600}
+.pv-sg{display:flex;justify-content:space-between;gap:24px;margin-top:26px;align-items:flex-end}
+.pv-s{flex:1;max-width:260px;text-align:center}.pv-s .ln{border-top:1px solid #231f20;padding-top:6px;font-size:12px;font-weight:700}.pv-s .ln span{font-weight:500;color:#6b625b}
+.pv-s .stampblk{position:relative;height:110px}.pv-s .ink{max-height:60px;max-width:200px}
+.pv-s.rcv{margin-left:auto}.pv-s.rcv .ln{margin-top:70px}
+.pv-f{display:flex;justify-content:space-between;gap:10px;margin-top:22px;padding-top:10px;border-top:1px solid #eee5dc;font-size:10.5px;color:#8a8079}.pv-f span:first-child{color:#c9252c;font-weight:800;letter-spacing:2px;text-transform:uppercase}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -5948,11 +5966,11 @@ function openVendors() {
 }
 function openVendorAcct(name, tab = "") {
   const S = vSum(name), V = vendorOf(name); tab = tab || (S.open.length ? "bills" : S.P.length ? "po" : "pay");
-  const pays = [...S.A.map((a) => ({ d: a.date, t: `Advance${a.poId && pos[a.poId] ? " on " + pos[a.poId].no : ""}`, s: [a.mode, a.ref, projName(a.contractId)].filter(Boolean).join(" · "), a: num(a.amount), tag: advLeft(a) > 0.5 ? `${lakh(advLeft(a))} held` : "adjusted", c: "a" })),
-    ...S.B.flatMap((v) => (v.pays || []).filter((x) => x.mode !== ADJ).map((x) => ({ d: x.date, t: v.direct ? (v.note || v.cat || "Direct payment") : `Bill ${v.no || "—"}`, s: [x.mode, x.ref, num(x.tds) > 0 ? `TDS ${money(num(x.tds))}` : ""].filter(Boolean).join(" · "), a: num(x.amt), tag: "paid", c: "g" })))].sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const pays = [...S.A.map((a) => ({ d: a.date, t: `Advance${a.poId && pos[a.poId] ? " on " + pos[a.poId].no : ""}`, s: [a.pv, a.mode, a.ref, projName(a.contractId)].filter(Boolean).join(" · "), a: num(a.amount), tag: `${advLeft(a) > 0.5 ? lakh(advLeft(a)) + " held" : "adjusted"} · voucher ›`, c: "a", r: `adv|${a.id}` })),
+    ...S.B.flatMap((v) => (v.pays || []).filter((x) => x.mode !== ADJ).map((x) => ({ d: x.date, t: v.direct ? (v.note || v.cat || "Direct payment") : `Bill ${v.no || "—"}`, s: [x.pv, x.mode, x.ref, num(x.tds) > 0 ? `TDS ${money(num(x.tds))}` : ""].filter(Boolean).join(" · "), a: num(x.amt), tag: "voucher ›", c: "g", r: `pay|${v.id}|${x.id}` })))].sort((a, b) => String(b.d).localeCompare(String(a.d)));
   const rows = { po: S.P.map((p) => { const T = poTotal(p).total, ah = poAdvHeld(p), b = poBilled(p); return `<button type="button" class="vh-r" data-vpo="${esc(p.id)}"><span><b>${esc(p.no)}</b><em>${fmtD(p.date)} · ${esc(projName(p.contractId))} · ${poLines(p).length} items</em></span><span class="vh-ra"><b>${money(T)}</b><i class="${ah > 0.5 && b < 0.5 && ah >= T - 1 ? "a" : poState(p) === "closed" ? "g" : ""}">${ah > 0.5 && b < 0.5 && ah >= T - 1 ? "Paid in advance" : PO_WORD[poState(p)]}${ah > 0.5 && !(b < 0.5 && ah >= T - 1) ? ` · ${lakh(ah)} advance` : ""}</i></span></button>`; }),
     bills: S.B.sort((a, b) => String(b.date).localeCompare(String(a.date))).map((v) => { const bal = r2(num(v.amount) - paidOf(v)); return `<button type="button" class="vh-r" data-vbill="${esc(v.id)}"><span><b>${v.direct ? esc(v.note || v.cat || "Direct payment") : `Bill ${esc(v.no || "—")}`}</b><em>${fmtD(v.date)} · ${esc(projName(v.contractId))}${v.poId && pos[v.poId] ? " · " + esc(pos[v.poId].no) : ""}</em></span><span class="vh-ra"><b>${money(num(v.amount))}</b><i class="${bal > 0.5 ? "r" : "g"}">${bal > 0.5 ? `${money(bal)} to pay` : "Paid"}</i></span></button>`; }),
-    pay: pays.map((x) => `<div class="vh-r"><span><b>${esc(x.t)}</b><em>${fmtD(x.d)}${x.s ? " · " + esc(x.s) : ""}</em></span><span class="vh-ra"><b>${money(x.a)}</b><i class="${x.c}">${esc(x.tag)}</i></span></div>`) };
+    pay: pays.map((x) => `<button type="button" class="vh-r" data-pvr="${esc(x.r)}"><span><b>${esc(x.t)}</b><em>${fmtD(x.d)}${x.s ? " · " + esc(x.s) : ""}</em></span><span class="vh-ra"><b>${money(x.a)}</b><i class="${x.c}">${esc(x.tag)}</i></span></button>`) };
   const tabs = [["po", "POs", S.P.length], ["bills", "Bills", S.B.length], ["pay", "Payments", pays.length]];
   openDrawer(V.name, `<div class="va"><div class="va-h"><span>Vendor account</span><b>${esc(V.name)}</b></div><div class="va-g"><div><span>Ordered</span><b>${lakh(S.ordered)}</b></div><div><span>Billed</span><b>${lakh(S.billed)}</b></div><div><span>Paid</span><b>${lakh(S.paid)}</b></div><div class="${S.held > 0.5 ? "hl" : ""}"><span>Advance held</span><b>${lakh(S.held)}</b></div><div class="${S.due > 0.5 ? "due" : ""}"><span>Due now</span><b>${lakh(S.due)}</b></div></div></div>
     <div class="vh-act"><button type="button" class="btn red" data-va="pay">Pay</button><button type="button" class="btn" data-va="bill">Add their bill</button><button type="button" class="btn" data-va="po">New PO</button><button type="button" class="btn" data-va="stmt">Statement</button></div>
@@ -6203,6 +6221,44 @@ async function reopenYear(fy, why) {
   await saveCo(); note(`${FY.name(fy)} is open again. Close it once the correction is done.`); openYearEnd(fy);
 }
 
+
+// ======================= PAYMENT VOUCHERS: every rupee out gets a numbered voucher on Nayash stationery =======================
+async function pvNext(date) { const fy = fyOf(date || todayStr()), key = "pv" + fy, n = Math.max(1, num(co.next?.[key]) || 1); co.next = { ...(co.next || {}), [key]: n + 1 }; await saveCo(); return `NG/PV/${fy}/${String(n).padStart(3, "0")}`; }
+function pvData(r) { // r: "pay|<bill id>|<payment id>", "adv|<id>" or "sp|<id>"
+  const [t, a, b] = String(r).split("|");
+  if (t === "pay") { const v = pay[a], x = (v?.pays || []).find((p) => p.id === b); if (!v || !x || x.mode === ADJ) return null;
+    return { r, no: x.pv, date: x.date, to: v.vendor, net: num(x.amt), tds: num(x.tds), tdsRate: x.tdsRate, mode: x.mode, ref: x.ref, fr: v.direct ? (v.note || v.cat || "Payment") : `Against bill ${v.no || "—"} dated ${fmtD(v.date)}`, kind: v.direct ? "Direct payment" : "Vendor bill", proj: v.contractId, bal: v.direct ? null : r2(num(v.amount) - paidOf(v)),
+      save: async (no) => { const V = pay[a]; const i = V.pays.findIndex((p) => p.id === b); if (i < 0) return; V.pays[i] = { ...V.pays[i], pv: no }; await savePay(V); } }; }
+  if (t === "adv") { const A = pay[a]; if (!A) return null;
+    return { r, no: A.pv, date: A.date, to: A.vendor, net: num(A.amount), mode: A.mode, ref: A.ref, fr: `Advance${A.poId && pos[A.poId] ? " on " + pos[A.poId].no : ""}${A.note && !(A.poId && A.note === `Advance on ${pos[A.poId]?.no}`) ? " · " + A.note : ""}`, kind: "Advance", proj: A.contractId, save: async (no) => { await savePay({ ...pay[a], pv: no }); } }; }
+  if (t === "sp") { const S = spends[a]; if (!S) return null; const K = SPK[S.kind] || {};
+    return { r, no: S.pv, date: S.date, to: { name: S.to }, net: spOut(S), gross: num(S.amount), ded: num(S.ded), mode: S.mode, ref: S.ref, fr: [S.kind === "other" && S.note ? "" : K.n, S.kind === "salary" && S.month ? `for ${new Date(S.month + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" })}` : "", S.note].filter(Boolean).join(" · "), kind: K.n || "Payment", proj: S.contractId, save: async (no) => { await saveSpend({ ...spends[a], pv: no }); } }; }
+  return null;
+}
+function pvPaper(D) {
+  const cash = /cash/i.test(D.mode || ""), logo = window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png"), row = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : "";
+  return `<article class="po-paper pv-paper">${wmHtml()}<header class="pv-h"><img src="${logo}" alt="Nayash Group"><div class="pv-t"><span>Payment voucher</span><b>${esc(D.no || "—")}</b><em>${fmtD(D.date)}</em></div></header>
+    <section class="pv-top"><div class="pv-to"><span>Paid to</span><b>${esc(D.to?.name || "")}</b>${D.to?.gstin ? `<em>GSTIN ${esc(D.to.gstin)}</em>` : ""}${D.to?.phone ? `<em>${esc(D.to.phone)}</em>` : ""}</div><div class="pv-sum"><span>Amount paid</span><b>${inr(D.net, D.net % 1 ? 2 : 0)}</b><i class="pv-seal">PAID<small>${fmtD(D.date)}</small></i></div></section>
+    <p class="pv-words">${esc(words(D.net))}</p>
+    <table class="pv-tb">${row("For", esc(D.fr))}${row("Kind", esc(D.kind))}${row("Project", D.proj ? esc(projName(D.proj)) : "Company / office")}${row("Paid by", esc(D.mode || ""))}${row(cash ? "Note" : "UTR / reference", esc(D.ref || (cash ? "Paid in cash" : "")))}
+      ${D.tds > 0 ? row("Bill amount settled", inr(r2(D.net + D.tds), 2)) + row(`TDS deducted${D.tdsRate ? ` (${D.tdsRate}%)` : ""}`, inr(D.tds, 2) + " · deposited against your PAN") : ""}${D.ded > 0 ? row("Salary", inr(D.gross, 0)) + row("Advance taken back", inr(D.ded, 0)) : ""}${D.bal != null ? row("Left on this bill", D.bal > 0.5 ? inr(D.bal, 2) : "Nothing: fully paid") : ""}</table>
+    <section class="pv-sg"><div class="pv-s">${signMarks({})}<div class="ln">For ${esc(co.name || "Nayash Group")}<br><span>Authorised signatory</span></div></div>${cash ? `<div class="pv-s rcv"><div class="ln">Received by<br><span>${esc(D.to?.name || "")}</span></div></div>` : ""}</section>
+    <footer class="pv-f"><span>Where smiles begin</span><span>${esc(cgNote({}))}</span></footer></article>`;
+}
+async function openVoucher(r, back) {
+  let D = pvData(r); if (!D) return note("No voucher for this one: nothing was paid out.", "shrug");
+  if (!D.no) { try { const no = await pvNext(D.date); await D.save(no); D = pvData(r); } catch { D.no = ""; } }
+  const html = pvPaper(D), first = String(D.to?.name || "").replace(/^(mr|mrs|ms|dr|m\/s)\.?\s+/i, "").split(" ")[0], ph = String(D.to?.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
+  const msg = `Dear ${first || "Sir/Madam"},\n\nPlease find our payment voucher ${D.no || ""} for ${money(D.net)}, paid by ${String(D.mode || "").toLowerCase()}${D.ref ? ` (ref. ${D.ref})` : ""} on ${fmtD(D.date)}.\n\nRegards,\nAccounts, Nayash Group`;
+  openDrawer("Payment voucher", `<div class="po-prev">${html}</div><div class="msg" id="vcM"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn wa" type="button" id="vcSend">Send voucher on WhatsApp</button><button class="btn" type="button" id="vcPdf">Download PDF</button>${back ? `<button class="btn" type="button" id="vcBack">Done</button>` : ""}</div>`);
+  const mk = async () => ({ name: `Nayash payment voucher ${String(D.no || "").replace(/\//g, "-")} ${D.to?.name || ""}`.trim() + ".pdf", blob: await a4Pdf(html) });
+  $("#vcSend").onclick = async () => { $("#vcM").textContent = "Making the voucher…"; try { const r2_ = await shareFile(await mk(), msg, "application/pdf"); $("#vcM").innerHTML = r2_ === "saved" ? `Voucher saved. <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Open WhatsApp</a> and attach it.` : r2_ === "shared" ? "Sent." : ""; } catch (e) { pdfErr(e); $("#vcM").textContent = ""; } };
+  $("#vcPdf").onclick = async () => { try { const f = await mk(); if (await giveFile(f.name, f.blob)) say("Voucher saved."); } catch (e) { pdfErr(e); } };
+  if ($("#vcBack")) $("#vcBack").onclick = back;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-pvr]"); if (b) { e.stopPropagation(); openVoucher(b.dataset.pvr); } }, true);
+
 // ======================= OVERHEADS: what runs the company, shared across projects by what each has billed =======================
 const spCostOf = (s) => { const K = SPK[s.kind]; return K && !K.back && !K.draw && s.kind !== "emi" ? num(s.amount) : 0; };
 function overheads() {
@@ -6236,7 +6292,7 @@ function spendForm(s0 = {}) {
         <div class="fl"><label for="spK">Project <em>(optional)</em></label><select class="inp" id="spK"><option value="">Company / office</option>${Object.values(contracts).filter((k) => !k.archived || k.id === s0.contractId).map((k) => `<option value="${esc(k.id)}" ${s0.contractId === k.id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}</select></div>
         <div class="fl" style="grid-column:1/-1"><label for="spN">Note</label><input class="inp" id="spN" maxlength="200" value="${esc(s0.note || "")}" placeholder="${kind === "salary" ? "e.g. includes ₹2,000 overtime" : "What it was for"}"></div></div>
         <div id="spDed"></div>
-        <div class="msg" id="spMsg"></div><div class="tf-go">${ed ? `<button type="button" class="btn quiet" id="spDel">Delete</button>` : ""}<button type="button" class="btn red" id="spGo">${ed ? "Save changes" : "Record payment"}</button></div></div>` : `<p class="sp-hint">Pick what the money was for.${can("spends") ? ` <button type="button" class="lnk" data-nv="spends">See the Spend book</button>` : ""}</p>`}`);
+        <div class="msg" id="spMsg"></div><div class="tf-go">${ed ? `<button type="button" class="btn quiet" id="spDel">Delete</button>${!SPK[kind]?.draw && spOut(s0) > 0.5 ? `<button type="button" class="btn" data-pvr="sp|${esc(s0.id)}">Voucher${s0.pv ? " " + esc(s0.pv) : ""}</button>` : ""}` : ""}<button type="button" class="btn red" id="spGo">${ed ? "Save changes" : "Record payment"}</button></div></div>` : `<p class="sp-hint">Pick what the money was for.${can("spends") ? ` <button type="button" class="lnk" data-nv="spends">See the Spend book</button>` : ""}</p>`}`);
     const ded = () => { const el = $("#spDed"); if (!el || kind !== "salary") return; const L = spOwedBy($("#spT").value).filter((s) => s.kind === "staffadv"), open = r2(L.reduce((a, s) => a + spOpen(s), 0));
       if (!open && !num(s0.ded)) { el.innerHTML = ""; return; }
       const v = s0.ded != null && ed ? num(s0.ded) : Math.min(open, num($("#spA").value) || open);
@@ -6254,8 +6310,9 @@ function spendForm(s0 = {}) {
       const s = { ...s0, id: s0.id || "s" + uid(), kind, to, amount: r2(a), date: $("#spD").value || todayStr(), mode: $("#spM").value, ref: $("#spR").value.trim(), note: $("#spN").value.trim(), contractId: $("#spK").value,
         ...(kind === "salary" ? { month: $("#spMo").value, ded: r2(d) } : { ded: 0, month: "" }), ...(SPK[kind].back ? { dueBack: $("#spBy")?.value || "", back: s0.back || [] } : {}), by: s0.by || meName() };
       $("#spGo").disabled = true;
+      if (!s.pv && !SPK[kind].draw) try { s.pv = await pvNext(s.date); } catch {}
       try { if (kind === "salary") { await spUnlinkSalary(s0); await saveSpend(s); await spApplyDeduction(s); } else await saveSpend(s);
-        say(`${SPK[kind].n}: ${money(spOut(s))} to ${to} recorded.`); spStamp(s); openSpends(); }
+        say(`${SPK[kind].n}: ${money(spOut(s))} to ${to} recorded.`); spStamp(s); if (!s0.id && s.pv && spOut(s) > 0.5) openVoucher("sp|" + s.id, () => openSpends()); else openSpends(); }
       catch (er) { m.textContent = er.message || "Couldn't save it."; $("#spGo").disabled = false; }
     };
   };
@@ -6637,12 +6694,13 @@ function payNow(v, pre = {}) {
     if (T.P && T.P.kind && (!tdsOf(v.vendor.name) || tdsOf(v.vendor.name).kind !== T.P.kind || (tdsOf(v.vendor.name).pan || "") !== (T.P.pan || ""))) { co.tdsV = { ...(co.tdsV || {}), [vKey(v.vendor.name)]: { kind: T.P.kind, pan: T.P.pan || "" } }; await saveCo(); }
     const x = { id: uid(), at: new Date().toISOString(), amt: r2(a - num(T.tds)), date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
     if (num(T.tds) > 0) Object.assign(x, { tds: T.tds, tdsKind: T.kind, tdsRate: T.rate, tdsBase: T.base, tdsCatchUp: T.catchUp || 0, tdsCatch: T.catchIds || [] }); else if (T.noTds) x.noTds = true;
+    if (x.mode !== ADJ) x.pv = await pvNext(x.date);
     v.pays = [...(v.pays || []), x]; await savePay(v);
     if (x.mode === ADJ) await useAdvance(v, a, x.date);
     const left = r2(num(v.amount) - paidOf(v)), ph = String(v.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
     const msg = `Dear ${v.vendor.name},\n\nWe have paid ${money(x.amt)} ${v.direct ? `towards ${v.note || v.cat.toLowerCase()}${v.contractId ? " at " + projName(v.contractId) : ""}` : `against your bill ${v.no || ""} dated ${fmtD(v.date)}`}, by ${x.mode.toLowerCase()}${x.ref ? ` (ref. ${x.ref})` : ""} on ${fmtD(x.date)}.${num(x.tds) > 0 ? ` TDS of ${money(num(x.tds))} (${x.tdsRate}%) has been deducted and will be deposited against your PAN.` : ""}${v.direct ? "" : left > 0.009 ? ` ${money(left)} remains on this bill.` : " This bill is now fully paid."}\n\nRegards,\nNayash Group`;
     openDrawer("Payment recorded", `<div class="dz-hd"><img src="${nayoPic("clap")}" alt=""><div><span>${esc(v.vendor.name)}</span><b>${money(x.amt)} paid</b><em>${num(x.tds) > 0 ? `+ ${money(num(x.tds))} TDS to deposit · ` : ""}${v.direct ? `${esc(v.note || v.cat)} · ${esc(projName(v.contractId))}` : left > 0.009 ? money(left) + " still to pay on this bill" : "This bill is fully paid"}</em></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Tell ${esc(v.vendor.name.split(" ")[0])} on WhatsApp</a><button class="btn" type="button" id="yDone">Back to bills</button></div>`);
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${x.pv ? `<button class="btn wa" type="button" data-pvr="pay|${esc(v.id)}|${esc(x.id)}">Payment voucher ${esc(x.pv)}</button>` : `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Tell ${esc(v.vendor.name.split(" ")[0])} on WhatsApp</a>`}<button class="btn" type="button" id="yDone">Back to bills</button></div>`);
     $("#yDone").onclick = () => openPay();
   };
   slideify($("#yGo"));
@@ -6866,11 +6924,11 @@ function openPayDesk(side = "in", f = {}) {
     if (t === "po" || t === "adv") { const po = t === "po" ? pos[id] : null; $("#pdGo").disabled = true;
       const rec = { id: "a" + uid(), kind: "advance", at: new Date().toISOString(), vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, amount: a, date: pre.d, mode: pre.m, ref: pre.r, contractId: po ? po.contractId || "" : $("#pdK").value, note: $("#pdN").value.trim() || (po ? `Advance on ${po.no}` : ""), used: [] };
       if (po) rec.poId = po.id;
-      try { await savePay(rec); } catch { $("#pdGo").disabled = false; return; }
+      try { rec.pv = await pvNext(rec.date); await savePay(rec); } catch { $("#pdGo").disabled = false; return; }
       const x = po ? acct(V.name).openPO.find((y) => y.p.id === po.id) : null;
       openDrawer("Advance saved", `<div class="dz-hd"><img src="${nayoPic("clap")}" alt=""><div><span>${esc(V.name)}</span><b>${money(a)} advance${po ? " on " + esc(po.no) : ""}</b><em>${fmtD(pre.d)}${pre.r ? " · " + esc(pre.r) : ""}${rec.contractId ? " · " + esc(projName(rec.contractId)) : ""}</em></div></div>
         <p class="sub">${po ? `When ${esc(V.name)}'s bill against ${esc(po.no)} is added, this advance comes off it by itself.${x && x.left < -0.5 ? ` <b>${money(-x.left)} is now paid beyond the PO.</b>` : x ? ` ${money(Math.max(0, x.left))} of the PO is still unpaid.` : ""}` : `When ${esc(V.name)}'s bill comes in, the app offers to adjust this advance against it.`}</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn red" data-nv="out">Record another</button><button type="button" class="btn" data-nv="vb">Vendor bills</button></div>`);
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn wa" data-pvr="adv|${esc(rec.id)}">Payment voucher ${esc(rec.pv)}</button><button type="button" class="btn red" data-nv="out">Record another</button><button type="button" class="btn" data-nv="vb">Vendor bills</button></div>`);
       return; }
     payNow({ id: "p" + uid(), vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, no: "", date: pre.d, due: pre.d, amount: a, gst: 0, contractId: $("#pdK").value, cat: $("#pdC").value, note: $("#pdN").value.trim(), pays: [], direct: true }, pre);
   };
@@ -7468,8 +7526,9 @@ function advForm() {
     if (!name) return ($("#aMsg").textContent = "Add the vendor's name.");
     if (!(amt > 0)) return ($("#aMsg").textContent = "Add the amount paid.");
     const known = vendors[name.toLowerCase()] || { name, phone: "", gstin: "" };
-    await savePay({ id: "a" + uid(), kind: "advance", at: new Date().toISOString(), vendor: { ...known, name: known.name || name }, amount: amt, date: $("#aD").value || todayStr(), mode: $("#aM").value, ref: $("#aR").value.trim(), contractId: $("#aP").value, note: $("#aN").value.trim(), used: [], at: new Date().toISOString() });
-    openPay(); say(`Advance of ${money(amt)} to ${name} saved. Adjust it when their bill comes in.`);
+    const pvA = await pvNext($("#aD").value || todayStr()), aid = "a" + uid();
+    await savePay({ id: aid, pv: pvA, kind: "advance", at: new Date().toISOString(), vendor: { ...known, name: known.name || name }, amount: amt, date: $("#aD").value || todayStr(), mode: $("#aM").value, ref: $("#aR").value.trim(), contractId: $("#aP").value, note: $("#aN").value.trim(), used: [], at: new Date().toISOString() });
+    say(`Advance of ${money(amt)} to ${name} saved. Adjust it when their bill comes in.`); openVoucher("adv|" + aid, () => openPay());
   };
 }
 async function useAdvance(v, amt, date) { // takes from the oldest advances first
@@ -7810,11 +7869,11 @@ function caPack(m) {
   sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum([...TD.map((b) => calc(b).tds), ...TR.map((r) => num(r.tdsCut))])], ["TDS deducted from vendors", sum(VT.map((o) => num(o.x.tds)))], ["TDS deposited", sum(DP.map((d) => num(d.amt)))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
   sheets.push(
     { name: "Receipts", w: [14, 18, 26, 26, 20, 16, 20, 14, 14], rows: [["Date", "Receipt no.", "Client", "Project", "Against bill", "Mode", "UTR / ref", "Amount", "Kept as advance"], ...R.map((r) => { const b = book[r.forDoc] || r; return [fmtD(r.paidOn || r.date), r.no, b.client.name || "", b.project || "", book[r.forDoc]?.no || "", isCash(r) ? "Cash" : r.mode || "Bank", r.paidRef || "", calc(r).total, num(r.excess) || ""]; })] },
-    { name: "Vendor payments", w: [14, 26, 20, 16, 24, 18, 14, 18, 14], rows: [["Date", "Vendor", "Vendor GSTIN", "Bill no.", "Project", "Category", "Mode", "UTR / ref", "Amount"], ...VP.map(({ v, x }) => [fmtD(x.date), v.vendor.name, v.vendor.gstin || "", v.no || "", projName(v.contractId), v.cat || "", x.mode, x.ref || "", num(x.amt)]), ...AD.map((a) => [fmtD(a.date), a.vendor.name, a.vendor.gstin || "", "Advance", projName(a.contractId), "", a.mode || "", a.ref || "", num(a.amount)])] },
+    { name: "Vendor payments", w: [14, 26, 20, 16, 24, 18, 14, 18, 14, 18], rows: [["Date", "Vendor", "Vendor GSTIN", "Bill no.", "Project", "Category", "Mode", "UTR / ref", "Amount", "Voucher no."], ...VP.map(({ v, x }) => [fmtD(x.date), v.vendor.name, v.vendor.gstin || "", v.no || "", projName(v.contractId), v.cat || "", x.mode, x.ref || "", num(x.amt), x.pv || ""]), ...AD.map((a) => [fmtD(a.date), a.vendor.name, a.vendor.gstin || "", "Advance", projName(a.contractId), "", a.mode || "", a.ref || "", num(a.amount), a.pv || ""])] },
     { name: "TDS from vendors", w: [14, 26, 14, 26, 14, 16, 14, 8, 14], rows: [["Date", "Vendor", "PAN", "Type", "Bill no.", "Paid to vendor", "TDS base", "Rate %", "TDS"], ...VT.map(({ v, x }) => [fmtD(x.date), v.vendor.name, tdsOf(v.vendor.name)?.pan || "NO PAN", TDS_K[x.tdsKind]?.label || "", v.no || "", num(x.amt), num(x.tdsBase), num(x.tdsRate), num(x.tds)]), [], ["TDS deposits"], ["Date", "For month", "Challan / CIN", "Amount"], ...DP.map((d) => [fmtD(d.date), d.month, d.ref || "", num(d.amt)])] },
     { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14, 22], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted", "Challan / Form 16A"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds, ""]), ...TR.map((r) => { const b = book[r.forDoc] || r; return [b.no || r.ref || "", fmtD(r.paidOn || r.date), b.client.name || "", b.client.gstin || "", calc(b).total || "", num(r.tdsCut), r.tdsRef || ""]; })] },
     { name: "Site expenses", w: [14, 18, 26, 20, 24, 10, 14, 40], rows: [["Date", "Logged by", "Project", "Category", "Paid to", "Mode", "Amount", "Note"], ...SE.map((v) => [fmtD(v.date), v.site.by, projName(v.contractId), v.cat, v.vendor.name, v.pays?.[0]?.mode || "Cash", num(v.amount), v.note || ""])] },
-    { name: "Other payments", w: [14, 22, 26, 12, 24, 14, 18, 14, 14, 14, 30], rows: [["Date", "Kind", "Paid to", "Salary month", "Project", "Mode", "UTR / ref", "Amount", "Advance taken back", "Cash paid", "Note"], ...SPm.map((x) => [fmtD(x.date), SPK[x.kind]?.n || x.kind, x.to, x.month || "", x.contractId ? projName(x.contractId) : "Company", x.mode || "", x.ref || "", num(x.amount), num(x.ded), spOut(x), x.note || ""]), ...SB.map(({ s: x, b }) => [fmtD(b.date), "Returned: " + (SPK[x.kind]?.n || ""), x.to, "", "", b.how || "", b.ref || "", -num(b.amt), "", -num(b.amt), "money back"])] },
+    { name: "Other payments", w: [14, 22, 26, 12, 24, 14, 18, 14, 14, 14, 30, 18], rows: [["Date", "Kind", "Paid to", "Salary month", "Project", "Mode", "UTR / ref", "Amount", "Advance taken back", "Cash paid", "Note", "Voucher no."], ...SPm.map((x) => [fmtD(x.date), SPK[x.kind]?.n || x.kind, x.to, x.month || "", x.contractId ? projName(x.contractId) : "Company", x.mode || "", x.ref || "", num(x.amount), num(x.ded), spOut(x), x.note || "", x.pv || ""]), ...SB.map(({ s: x, b }) => [fmtD(b.date), "Returned: " + (SPK[x.kind]?.n || ""), x.to, "", "", b.how || "", b.ref || "", -num(b.amt), "", -num(b.amt), "money back", ""])] },
     { name: "Advances and loans", w: [22, 26, 14, 14, 14, 14, 14], rows: [["Kind", "Person", "Given on", "Given", "Returned", "Still out", "Back by"], ...SO.map((x) => [SPK[x.kind].n, x.to, fmtD(x.date), num(x.amount), spBack(x), spOpen(x), x.dueBack ? fmtD(x.dueBack) : ""])] },
     { name: "To collect (today)", w: [20, 14, 14, 26, 26, 14, 10], rows: [["Bill", "Date", "Due", "Client", "Project", "Amount due", "Days late"], ...OW.map((o) => [o.b.no, fmtD(o.b.date), o.b.due ? fmtD(o.b.due) : "", o.b.client.name || "", o.b.project || "", r2(o.amt), Math.max(0, o.days)])] },
     { name: "To pay (today)", w: [26, 16, 14, 14, 24, 14, 10], rows: [["Vendor", "Bill no.", "Date", "Due", "Project", "Balance", "Days late"], ...TP.map((o) => [o.v.vendor.name, o.v.no || "", fmtD(o.v.date), o.v.due ? fmtD(o.v.due) : "", projName(o.v.contractId), o.bal, Math.max(0, o.days)])] });
