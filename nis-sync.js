@@ -240,7 +240,7 @@
     if (!g) {
       g = document.createElement("div"); g.id = "nisGate";
       g.innerHTML = `<div class="ng-card">
-        <div class="ng-band"><img class="ng-logo" src="${(window.IMG && IMG.logo) || ""}" alt="Nayash Group"><img class="ng-nayo" src="${(window.IMG && IMG.wave) || ""}" alt=""></div>
+        <div class="ng-band"><img class="ng-logo" src="${(window.IMG && IMG.logo) || ""}" alt="Nayash Group"><img class="ng-nayo" src="${(window.IMG && (IMG.welcome || IMG.wave)) || ""}" alt=""></div>
         <form class="ng-form" autocomplete="on">
           <div class="ng-kick">Invoice studio</div>
           <h1>Your billing desk,<br>on every device.</h1>
