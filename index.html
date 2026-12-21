@@ -489,6 +489,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .vf-o.w strong{color:#c28a12}
 .vf-o[aria-checked=true]{border-color:var(--red);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 16%,transparent);background:color-mix(in srgb,var(--red) 6%,var(--chip))}
 .vf-o[aria-checked=true] i{background:var(--red);color:#fff}
+
+/* ---- vendor name suggestions ---- */
+.vs{display:grid;gap:4px;margin:6px 0 2px;background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 28px #0002}
+.vs[hidden]{display:none}
+.vs-o{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;text-align:left;border:0;background:none;border-radius:10px;padding:7px 8px;color:var(--ink);cursor:pointer;font:inherit}
+.vs-o:hover,.vs-o:focus-visible{background:var(--bg)}
+.vs-o i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#c9252c,#7a1015)}
+.vs-o b{display:block;font-size:14px}.vs-o em{display:block;font-style:normal;font-size:11.5px;color:var(--sub)}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -4766,7 +4774,7 @@ function poForm(p0, imp) {
     <div class="po-live" id="oTot"></div>
     <div class="fl"><label for="oT">Terms</label><textarea class="inp" id="oT" rows="3">${esc(po.terms)}</textarea></div></div>
     <div class="msg" id="oMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="oIssue">Save & issue</button><button class="btn" type="button" id="oDraft">Save as draft</button><button class="btn" type="button" id="oBack">Back</button></div>`);
-  $("#oV").setAttribute("list", "vendorList"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); } dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+  $("#oV").setAttribute("autocomplete", "off"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); } dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
   $("#oV").onchange = () => { const k = vendors[$("#oV").value.trim().toLowerCase()]; if (k) { if (!$("#oPh").value) $("#oPh").value = k.phone || ""; if (!$("#oG").value) $("#oG").value = k.gstin || ""; } };
   let il = $("#itemList"); if (!il) { il = document.createElement("datalist"); il.id = "itemList"; document.body.appendChild(il); } il.innerHTML = itemOptions();
   const read = () => [...$("#oItems").querySelectorAll(".it-r")].map((r) => ({ n: r.querySelector("[data-in]").value.trim(), q: num(r.querySelector("[data-iq]").value) || "", u: r.querySelector("[data-iu]").value.trim(), r: num(r.querySelector("[data-ir]").value) || "" })).filter((it) => it.n);
@@ -6417,7 +6425,7 @@ function payForm(v0, fromPO) {
     ${(v.pays || []).length ? `<div class="sub" style="margin-top:10px"><b>Payments made</b>${v.pays.map((x) => `<div class="pay-ln"><span>${fmtD(x.date)} · ${esc(x.mode)}${x.ref ? " · " + esc(x.ref) : ""}</span><b>${money(num(x.amt))}</b><button type="button" class="lnk" data-unpay="${esc(x.id)}">Remove</button></div>`).join("")}</div>` : ""}
     <div class="msg" id="pMsg"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="pGo">Save bill</button>${v0 ? `<button class="btn" type="button" id="pDel">Delete bill</button>` : ""}<button class="btn" type="button" id="pBack">Back</button></div>`);
-  $("#pV").setAttribute("list", "vendorList"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); }
+  $("#pV").setAttribute("autocomplete", "off"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); }
   dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
   $("#pV").onchange = () => { const k = vendors[$("#pV").value.trim().toLowerCase()]; if (k) { if (!$("#pPh").value) $("#pPh").value = k.phone || ""; if (!$("#pG").value) $("#pG").value = k.gstin || ""; } };
   $("#pD").onchange = () => { if (!v0) $("#pDue").value = addDays($("#pD").value, 30); };
@@ -6515,6 +6523,18 @@ const vCore = (n) => String(n || "").toLowerCase().replace(/\bm\/s\b/g, "").repl
 function vNameMap() { const m = new Map(); [...Object.values(pos).filter((p) => p.status !== "cancelled"), ...Object.values(pay)].sort((a, b) => String(a.at || a.date || "").localeCompare(String(b.at || b.date || ""))).forEach((x) => { const n = String(x.vendor?.name || "").trim(), c = vCore(n); if (c && !m.has(c)) m.set(c, n); }); return m; }
 const vSnap = (n) => { const c = vCore(n), hit = c ? vNameMap().get(c) : null; return hit && hit !== String(n || "").trim() ? hit : null; };
 function vendorOf(name) { const n = vKey(name), all = [...Object.values(pay), ...Object.values(pos)].filter((x) => vKey(x.vendor?.name) === n).sort((a, b) => String(b.at || b.date || "").localeCompare(String(a.at || a.date || ""))); const v = { name: String(name).trim(), phone: "", gstin: "" }; all.forEach((x) => { if (!v.phone && x.vendor.phone) v.phone = x.vendor.phone; if (!v.gstin && x.vendor.gstin) v.gstin = x.vendor.gstin; }); return v; }
+function vMatches(q) { const k = vKey(q), c = vCore(q); if (!k) return []; const words = k.split(/\s+/).filter(Boolean);
+  return [...vNameMap().values()].filter((n) => { const nk = vKey(n); return nk !== k && (nk.includes(k) || (c.length >= 3 && vCore(n).includes(c)) || words.every((w) => nk.split(/\s+/).some((x) => x.startsWith(w)))); }).sort((a, b) => (vKey(a).startsWith(k) ? 0 : 1) - (vKey(b).startsWith(k) ? 0 : 1) || a.localeCompare(b)).slice(0, 6); }
+function vBrief(n) { const k = vKey(n), mine = (x) => vKey(x.vendor?.name) === k, po = Object.values(pos).filter((p) => mine(p) && ["open", "part"].includes(poState(p))).length, due = r2(toPay().filter((o) => mine(o.v)).reduce((a, o) => a + o.bal, 0)), held = r2(advances().filter(mine).reduce((a, x) => a + advLeft(x), 0));
+  return [po ? `${po} PO open` : "", due > 0.5 ? `${lakh(due)} due` : "", held > 0.5 ? `${lakh(held)} advance` : ""].filter(Boolean).join(" · ") || "In your books"; }
+function vSuggest(el, onPick) { let box = el.parentElement.querySelector(".vs"); if (!box) { box = document.createElement("div"); box.className = "vs"; box.setAttribute("role", "listbox"); el.after(box); }
+  const M = vMatches(el.value); box.hidden = !M.length;
+  box.innerHTML = M.map((n) => `<button type="button" role="option" class="vs-o" data-vs="${esc(n)}"><i>${esc(initials(n))}</i><span><b>${esc(n)}</b><em>${esc(vBrief(n))}</em></span></button>`).join("");
+  box.onpointerdown = (e) => e.preventDefault(); /* keep focus so the tap lands */
+  box.onclick = (e) => { const b = e.target.closest("[data-vs]"); if (!b) return; el.value = b.dataset.vs; box.hidden = true; onPick ? onPick(b.dataset.vs) : (el.dispatchEvent(new Event("input", { bubbles: true })), el.dispatchEvent(new Event("change", { bubbles: true }))); };
+  return M; }
+document.addEventListener("input", (e) => { const el = e.target; if (el.matches?.("#pV,#oV,#aV")) vSuggest(el); });
+document.addEventListener("focusout", (e) => { const el = e.target; if (el.matches?.("#pV,#oV,#aV,#pdV")) setTimeout(() => { const b = el.parentElement?.querySelector(".vs"); if (b && document.activeElement !== el) b.hidden = true; }, 150); });
 document.addEventListener("change", (e) => { const el = e.target; if (!el.matches?.("#pV,#oV,#aV")) return; const s2 = vSnap(el.value); if (s2) { el.value = s2; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); say(`Matched to ${s2}, already in your books.`); } }, true);
 const tdsOf = (name) => (co.tdsV || {})[vKey(name)] || null;
 const fyRange = (d) => { const f = fyOf(d); return [`20${f.slice(0, 2)}-04-01`, `20${f.slice(3)}-03-31`]; };
@@ -6663,7 +6683,7 @@ function openPayDesk(side = "in", f = {}) {
   const projOpts = `<option value="">General / office</option>${Object.values(contracts).map((k) => `<option value="${esc(k.id)}" ${(f.k ?? (roadK && contracts[roadK] ? roadK : "")) === k.id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}`;
   const names = [...vNameMap().values()].sort((a, b) => a.localeCompare(b));
   openDrawer("Record a payment", `${tabs}
-    <div class="pd-form"><div class="fl"><label for="pdV">Paid to</label><input class="inp" id="pdV" list="pdVl" autocomplete="off" placeholder="Pick a vendor, contractor or worker" value="${esc(f.v || "")}"><datalist id="pdVl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
+    <div class="pd-form"><div class="fl"><label for="pdV">Paid to</label><input class="inp" id="pdV" autocomplete="off" autocapitalize="words" placeholder="Pick a vendor, contractor or worker" value="${esc(f.v || "")}"><datalist id="pdVl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
     <div id="pdAcc"></div><div id="pdFor"></div>
     <div id="pdPay" hidden><div class="grid2"><div class="fl"><label for="pdA">Amount (₹)</label><input class="inp big" id="pdA" inputmode="decimal" value="${esc(f.a || "")}"></div><div class="fl"><label for="pdD">Paid on</label><input class="inp" id="pdD" type="date" value="${f.d || todayStr()}"></div>
     <div class="fl"><label for="pdM">How</label><select class="inp" id="pdM">${MODES.map((m) => `<option ${f.m === m ? "selected" : ""}>${m}</option>`).join("")}</select></div><div class="fl"><label for="pdR">UTR / cheque no.</label><input class="inp" id="pdR" value="${esc(f.r || "")}"></div></div>
@@ -6671,7 +6691,7 @@ function openPayDesk(side = "in", f = {}) {
       <div class="fl" style="grid-column:1/-1"><label for="pdN">Note</label><input class="inp" id="pdN" placeholder="e.g. Week 2 labour, carpentry" value="${esc(f.n || "")}"></div></div></div>
     <div id="pdWarn"></div></div>
     <div class="msg" id="pdMsg"></div><button class="btn red" type="button" id="pdGo" style="width:100%;justify-content:center" disabled>Pick who you paid</button></div>`);
-  let sel = f.sel || "";
+  let sel = f.sel || "", FRESH = "";
   const acct = (nm) => { const n = vKey(nm), mine = (x) => vKey(x.vendor?.name) === n;
     const P = Object.values(pos).filter((p) => mine(p) && !["cancelled", "draft"].includes(poState(p))), B = vBills().filter(mine), A = advances().filter(mine);
     const ordered = r2(P.reduce((a, p) => a + poTotal(p).total, 0)), billed = r2(B.filter((v) => !v.direct).reduce((a, v) => a + num(v.amount), 0));
@@ -6681,6 +6701,8 @@ function openPayDesk(side = "in", f = {}) {
     return { P, B, A, ordered, billed, paid, held, open, due, openPO, known: P.length + B.length + A.length > 0 }; };
   const draw = () => {
     const nm = $("#pdV").value.trim(); if (!nm) { $("#pdAcc").innerHTML = $("#pdFor").innerHTML = ""; $("#pdPay").hidden = true; return goLabel(); }
+    const M = vSuggest($("#pdV"), (n) => { sel = ""; FRESH = ""; draw(); }), known = vNameMap().has(vCore(nm)) && vKey(vNameMap().get(vCore(nm))) === vKey(nm);
+    if (!known && M.length && FRESH !== vKey(nm)) { $("#pdAcc").innerHTML = `<div class="pd-hint pk-note">Pick from your books above${M.length > 1 ? ` (${M.length} match)` : ""}, or <button type="button" class="lnk" id="pdFresh">use “${esc(nm)}” as a new name</button>.</div>`; $("#pdFor").innerHTML = ""; $("#pdPay").hidden = true; sel = ""; $("#pdFresh").onclick = () => { FRESH = vKey(nm); $("#pdV").parentElement.querySelector(".vs").hidden = true; draw(); }; return goLabel(); }
     const C = acct(nm), opts = [...C.open.map((o) => ({ k: "bill:" + o.v.id, i: "⎙", t: `Bill ${o.v.no || "—"}`, s: `${fmtD(o.v.date)} · ${projName(o.v.contractId)}`, a: `${money(o.bal)} left` })),
       ...C.openPO.map((x) => ({ k: "po:" + x.p.id, i: "⇢", t: `Advance on ${x.p.no}`, s: `Ordered ${lakh(x.tot)}${x.ahead + x.onBills > 0.5 ? ` · paid ${lakh(x.ahead + x.onBills)}` : ""}`, a: x.left > 0.5 ? `${lakh(x.left)} not paid yet` : "fully paid ahead", w: x.left <= 0.5 })),
       { k: "adv", i: "↗", t: "Advance, no PO", s: "Bill or PO comes later", a: "", q: 1 }, { k: "other", i: "✓", t: "Other payment", s: "No PO, no bill: labour, petty, cash", a: "", q: 1 }];
@@ -7279,7 +7301,7 @@ async function markDoc(id, patch) { const d = { ...book[id], ...patch }; if (loc
 function advForm() {
   const vendors = {}; Object.values(pay).forEach((x) => (vendors[x.vendor.name.toLowerCase()] = x.vendor));
   openDrawer("Advance to a vendor", `<div class="paychq"><div class="pc-l"><span>Advance</span><b>Paid before the bill</b><em>It's adjusted when the vendor's bill comes in.</em></div><img src="${nayoPic("present")}" alt="" style="height:64px;margin:-6px 0"></div>
-    <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="aV">Vendor</label><input class="inp" id="aV" list="vendorList"></div>
+    <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="aV">Vendor</label><input class="inp" id="aV" autocomplete="off"></div>
     <div class="fl"><label for="aA">Amount (₹)</label><input class="inp" id="aA" inputmode="decimal"></div><div class="fl"><label for="aD">Paid on</label><input class="inp" id="aD" type="date" value="${todayStr()}"></div>
     <div class="fl"><label for="aM">How</label><select class="inp" id="aM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="aR">UTR / cheque no.</label><input class="inp" id="aR"></div>
     <div class="fl" style="grid-column:1/-1"><label for="aP">For project</label><select class="inp" id="aP"><option value="">General / office</option>${Object.values(contracts).map((c) => `<option value="${esc(c.id)}" ${c.id === roadK ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
