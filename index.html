@@ -458,6 +458,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .rf-more{text-align:center;font-size:12px;color:var(--sub);margin:8px 0}
 .it-hint .rf-tag{display:inline-block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:1px 5px;margin-right:6px;border-radius:4px;color:#8a6a22;background:#dcbc7233;border:1px solid #dcbc7266}
 :root[data-night="1"] .rf-p b{color:var(--gold)}
+
+/* ---- money out: what kind of payment ---- */
+.pk-h{font-size:10.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--sub);margin:12px 0 6px}
+.pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.pk button{display:grid;justify-items:start;gap:2px;text-align:left;background:var(--chip);border:1.5px solid var(--line);border-radius:14px;padding:10px 10px 11px;color:var(--ink);cursor:pointer;font:inherit;position:relative}
+.pk button i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--bg);margin-bottom:4px}
+.pk button b{font-size:13px;line-height:1.2}.pk button em{font-style:normal;font-size:11px;color:var(--sub);line-height:1.3}
+.pk button[aria-checked=true]{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 16%,transparent);background:color-mix(in srgb,var(--red) 6%,var(--chip))}
+.pk button[aria-checked=true] i{background:var(--red);color:#fff}
+.pk button[aria-checked=true]::after{content:"✓";position:absolute;right:8px;top:8px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;display:grid;place-items:center}
+.pk-warn{border-left:4px solid #c28a12;background:color-mix(in srgb,#c28a12 10%,var(--chip));padding:10px 12px;border-radius:0 12px 12px 0}
+.pk-note{font-size:12.5px;color:var(--sub);margin:0 0 8px}
+#pdGo:disabled{opacity:.55}
+@media (max-width:420px){.pk{gap:6px}.pk button{padding:9px 8px}.pk button b{font-size:12px}}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -6621,26 +6635,42 @@ function openPayDesk(side = "in", f = {}) {
   const projOpts = `<option value="">General / office</option>${Object.values(contracts).map((k) => `<option value="${esc(k.id)}" ${(f.k ?? (roadK && contracts[roadK] ? roadK : "")) === k.id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}`;
   openDrawer("Record a payment", `${tabs}
     <div class="pd-form"><div class="fl"><label for="pdV">Paid to</label><input class="inp" id="pdV" list="pdVl" autocomplete="off" placeholder="Vendor, contractor or worker" value="${esc(f.v || "")}"><datalist id="pdVl">${Object.values(vend).map((v) => `<option value="${esc(v.name)}">`).join("")}</datalist></div>
-    <div id="pdBills"></div>
+    <div id="pdKind"></div><div id="pdBills"></div>
     <div class="grid2"><div class="fl"><label for="pdA">Amount (₹)</label><input class="inp big" id="pdA" inputmode="decimal" value="${esc(f.a || "")}"></div><div class="fl"><label for="pdD">Paid on</label><input class="inp" id="pdD" type="date" value="${f.d || todayStr()}"></div>
     <div class="fl"><label for="pdM">How</label><select class="inp" id="pdM">${MODES.map((m) => `<option ${f.m === m ? "selected" : ""}>${m}</option>`).join("")}</select></div><div class="fl"><label for="pdR">UTR / cheque no.</label><input class="inp" id="pdR" value="${esc(f.r || "")}"></div></div>
     <div class="pd-new" id="pdNew"><div class="grid2"><div class="fl"><label for="pdK">Project</label><select class="inp" id="pdK">${projOpts}</select></div><div class="fl"><label for="pdC">For</label><select class="inp" id="pdC">${CATS.map((c) => `<option ${(f.c || "Contractor / labour") === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       <div class="fl" style="grid-column:1/-1"><label for="pdN">Note</label><input class="inp" id="pdN" placeholder="e.g. Week 2 labour, carpentry" value="${esc(f.n || "")}"></div></div></div>
     <div class="msg" id="pdMsg"></div><button class="btn red" type="button" id="pdGo" style="width:100%;justify-content:center">Continue</button></div>`);
-  let pick = "";
-  const bills = () => { const n = vKey($("#pdV").value), open = n ? toPay().filter((o) => vKey(o.v.vendor.name) === n) : [];
-    if (!open.some((o) => o.v.id === pick)) pick = open[0]?.v.id || "";
-    $("#pdBills").innerHTML = open.length ? `<div class="pd-pick"><span>Against which bill?</span>${open.map((o) => `<button type="button" data-pdb="${esc(o.v.id)}" aria-pressed="${pick === o.v.id}"><b>Bill ${esc(o.v.no || "—")}</b><em>${fmtD(o.v.date)} · ${esc(projName(o.v.contractId))}</em><i>${money(o.bal)} left</i></button>`).join("")}<button type="button" data-pdb="" aria-pressed="${pick === ""}"><b>No bill</b><em>Direct payment: labour, petty work, cash</em><i>new entry</i></button></div>` : n ? `<p class="pd-hint">No open bill from ${esc($("#pdV").value.trim())}. This is saved as a direct payment.</p>` : "";
-    $("#pdNew").hidden = !!pick;
-    if (pick && !num($("#pdA").value)) $("#pdA").value = open.find((o) => o.v.id === pick).bal; };
-  $("#pdV").oninput = bills; bills();
-  $("#dBody").onclick = (e) => { const t = e.target.closest("[data-pds]"); if (t) return openPayDesk(t.dataset.pds); const b = e.target.closest("[data-pdb]"); if (b) { pick = b.dataset.pdb; $("#pdA").value = ""; bills(); } };
-  $("#pdGo").onclick = () => {
+  let pick = "", kind = f.kind || "";
+  const KINDS = [["bill", "⎙", "Against their bill", "Their bill came in"], ["adv", "⇢", "Advance", "Bill comes later; adjusted then"], ["direct", "✓", "Direct, no bill", "Labour, petty work, cash"]];
+  const bills = () => { const nm = $("#pdV").value.trim(), n = vKey(nm), open = n ? toPay().filter((o) => vKey(o.v.vendor.name) === n) : [];
+    if (n && open.length && !kind) kind = "bill";
+    if (kind === "bill" && !open.some((o) => o.v.id === pick)) pick = open[0]?.v.id || "";
+    if (kind !== "bill") pick = "";
+    $("#pdKind").innerHTML = n ? `<div class="pk-h">What is this payment?</div><div class="pk" role="radiogroup" aria-label="What is this payment">${KINDS.map(([k, i, t, sub]) => `<button type="button" role="radio" data-pk="${k}" aria-checked="${kind === k}" class="pk-${k}"><i>${i}</i><b>${t}</b><em>${k === "bill" ? (open.length ? `${open.length} open bill${open.length > 1 ? "s" : ""}` : "No open bill yet") : sub}</em></button>`).join("")}</div>` : "";
+    $("#pdBills").innerHTML = kind === "bill" ? (open.length ? `<div class="pd-pick"><span>Which bill?</span>${open.map((o) => `<button type="button" data-pdb="${esc(o.v.id)}" aria-pressed="${pick === o.v.id}"><b>Bill ${esc(o.v.no || "—")}</b><em>${fmtD(o.v.date)} · ${esc(projName(o.v.contractId))}</em><i>${money(o.bal)} left</i></button>`).join("")}</div>`
+        : `<div class="pd-hint pk-warn"><b>No open bill from ${esc(nm)}.</b> If they haven't billed you yet, pick <b>Advance</b>. If you have their bill, add it first. <button type="button" class="lnk" data-nv="addvb">Add their bill</button></div>`)
+      : kind === "adv" ? `<div class="pd-hint pk-note">${(() => { const held = r2(vendorAdvance(nm).reduce((x, y) => x + advLeft(y), 0)); return `Held as an advance to ${esc(nm)}${held > 0.5 ? ` (${money(held)} already held)` : ""}. When their bill comes in, the app offers to adjust it.`; })()}</div>`
+      : kind === "direct" ? `<div class="pd-hint pk-note">Saved as paid and done: no bill will come for this.</div>` : "";
+    $("#pdNew").hidden = !!pick || !kind || (kind === "bill" && !open.length);
+    $("#pdC").closest(".fl").hidden = kind === "adv"; $("#pdN").placeholder = kind === "adv" ? "e.g. 4BHK, all tiles" : "e.g. Week 2 labour, carpentry";
+    if (pick && !num($("#pdA").value)) $("#pdA").value = open.find((o) => o.v.id === pick).bal;
+    goLabel(); };
+  const goLabel = () => { const nm = $("#pdV").value.trim(), a = num($("#pdA").value), g = $("#pdGo"); g.disabled = !nm || !kind || (kind === "bill" && !pick);
+    g.textContent = !nm ? "Continue" : !kind ? "Pick what this payment is" : kind === "bill" ? (pick ? `Pay${a ? " " + money(a) : ""} against bill ${pay[pick]?.no || ""}`.replace(/\s+$/, "") : "Add their bill first") : kind === "adv" ? `Save${a ? " " + money(a) : ""} as an advance to ${nm.split(" ").slice(0, 2).join(" ")}` : `Save${a ? " " + money(a) : ""} as a direct payment`; };
+  $("#pdV").oninput = () => { kind = ""; bills(); }; $("#pdA").addEventListener("input", goLabel); bills();
+  $("#dBody").onclick = (e) => { const t = e.target.closest("[data-pds]"); if (t) return openPayDesk(t.dataset.pds); const k = e.target.closest("[data-pk]"); if (k) { kind = k.dataset.pk; $("#pdA").value = ""; bills(); return; } const b = e.target.closest("[data-pdb]"); if (b) { pick = b.dataset.pdb; $("#pdA").value = ""; bills(); } };
+  $("#pdGo").onclick = async () => {
     const name = $("#pdV").value.trim(), a = num($("#pdA").value);
-    if (!name) return ($("#pdMsg").textContent = "Who did you pay?"); if (!(a > 0)) return ($("#pdMsg").textContent = "Enter the amount paid.");
-    const pre = { a, d: $("#pdD").value || todayStr(), m: $("#pdM").value, r: $("#pdR").value.trim(), back: null }, F = { v: name, a, d: pre.d, m: pre.m, r: pre.r, k: $("#pdK").value, c: $("#pdC").value, n: $("#pdN").value }; pre.back = () => openPayDesk("out", F);
-    if (pick) { const v = pay[pick], bal = r2(num(v.amount) - paidOf(v)); if (a > bal + 0.009) return ($("#pdMsg").textContent = `Bill ${v.no || ""} has only ${money(bal)} left. Pick "No bill" for the rest.`); return payNow(v, pre); }
+    if (!name) return ($("#pdMsg").textContent = "Who did you pay?"); if (!kind) return ($("#pdMsg").textContent = "Pick what this payment is: against a bill, an advance, or direct."); if (!(a > 0)) return ($("#pdMsg").textContent = "Enter the amount paid.");
+    const pre = { a, d: $("#pdD").value || todayStr(), m: $("#pdM").value, r: $("#pdR").value.trim(), back: null }, F = { v: name, a, d: pre.d, m: pre.m, r: pre.r, k: $("#pdK").value, c: $("#pdC").value, n: $("#pdN").value, kind }; pre.back = () => openPayDesk("out", F);
+    if (kind === "bill") { if (!pick) return; const v = pay[pick], bal = r2(num(v.amount) - paidOf(v)); if (a > bal + 0.009) return ($("#pdMsg").textContent = `Bill ${v.no || ""} has only ${money(bal)} left. Record the rest as an advance.`); return payNow(v, pre); }
     const V = vend[vKey(name)] || { name, phone: "", gstin: "" };
+    if (kind === "adv") { const at = new Date().toISOString(); $("#pdGo").disabled = true;
+      try { await savePay({ id: "a" + uid(), kind: "advance", at, vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, amount: a, date: pre.d, mode: pre.m, ref: pre.r, contractId: $("#pdK").value, note: $("#pdN").value.trim(), used: [] }); }
+      catch { $("#pdGo").disabled = false; return; }
+      openDrawer("Advance saved", `<div class="dz-hd"><img src="${nayoPic("clap")}" alt=""><div><span>${esc(V.name)}</span><b>${money(a)} advance</b><em>${fmtD(pre.d)}${pre.r ? " · " + esc(pre.r) : ""}${$("#pdK").value ? " · " + esc(projName($("#pdK").value)) : ""}</em></div></div><p class="sub">Nothing is billed yet. When ${esc(V.name)}'s bill comes in, add it and the app offers to adjust this advance against it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn red" data-nv="out">Record another</button><button type="button" class="btn" data-nv="vb">Vendor bills</button></div>`);
+      return; }
     payNow({ id: "p" + uid(), vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, no: "", date: pre.d, due: pre.d, amount: a, gst: 0, contractId: $("#pdK").value, cat: $("#pdC").value, note: $("#pdN").value.trim(), pays: [], direct: true }, pre);
   };
 }
@@ -7137,7 +7167,7 @@ function openAsk(q0) {
   const go = async (text) => { const s = String(text ?? q.value).trim(); if (!s || go.busy) return; go.busy = true; q.value = ""; q.oninput();
     $("#akCh").hidden = true; const turn = { q: s, a: "", refs: [], wait: true }; th.insertAdjacentHTML("beforeend", askTurn(turn)); scroll();
     try { const r = await window.NIS_AI("ask", { q: s, digest: aiDigest(), history: ASK.h.slice(-3).map((x) => ({ q: x.q, a: x.a })) }); Object.assign(turn, { a: r.answer || "NAYO had nothing to say.", refs: r.refs || [], wait: false }); }
-    catch (e) { Object.assign(turn, { a: e.message, err: true, wait: false }); }
+    catch (e) { const m = String(e?.message || ""); Object.assign(turn, { a: /JSON|position \d|Unexpected|SyntaxError|undefined/i.test(m) ? "NAYO couldn't read that answer. Try asking again." : m || "NAYO couldn't answer. Try again.", err: true, wait: false }); }
     if (!turn.err) ASK.h.push(turn); th.lastElementChild.outerHTML = askTurn(turn); go.busy = false; scroll(); };
   $("#akGo").onclick = () => go();
   $("#akCh").onclick = (e) => { const b = e.target.closest("[data-akq]"); if (b) go(b.dataset.akq); };
