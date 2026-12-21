@@ -441,10 +441,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 /* ---- reference rates ---- */
 .rf-seg{margin:0 0 10px;border-radius:12px;overflow:hidden}
-.rf-cats{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.rf-cats{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 10px}
 .rf-cats button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:7px 12px;font:600 12px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 .rf-cats button i{font-style:normal;font-weight:500;color:var(--sub);margin-left:6px;font-size:11px}
-.rf-cats button[aria-pressed=true]{background:var(--char);color:#fff;border-color:var(--char)}.rf-cats button[aria-pressed=true] i{color:#dcbc72}
+.rf-cats button[aria-pressed=true]{background:var(--char);color:#fff;border-color:var(--char)}
+:root[data-night="1"] .rf-cats button[aria-pressed=true]{background:linear-gradient(180deg,#e2c37c,#b8954a);color:#1b1a1d;border-color:#c8a052}:root[data-night="1"] .rf-cats button[aria-pressed=true] i{color:#4a3a12}
+.rf-cats button.nil{opacity:.45}
+.rf-cats button{padding:6px 10px!important;font-size:11.5px!important}.rf-cats button[aria-pressed=true] i{color:#dcbc72}
 .rf-l{display:grid;gap:6px}
 .rf-r{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 16px;overflow:hidden}
 .rf-r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:repeating-linear-gradient(180deg,var(--gold,#c8a052) 0 4px,transparent 4px 8px)}
@@ -455,6 +458,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .rf-p b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.rf-p small{display:block;font-size:10.5px;color:var(--sub)}
 .rf-p em{display:block;font-style:normal;font-size:10.5px;font-weight:700;margin-top:2px}.rf-p em.up{color:var(--red)}.rf-p em.dn{color:#1f8a4c}
 .rr-skip{display:grid;gap:6px;margin:4px 0 0}.rr-skip div{display:flex;gap:10px;align-items:baseline;font-size:12.5px;color:var(--sub)}.rr-skip b{min-width:44px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.rf-br{display:inline-block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:1px 6px;margin-right:6px;border-radius:5px;background:var(--char);color:#dcbc72}
 .rf-more{text-align:center;font-size:12px;color:var(--sub);margin:8px 0}
 .it-hint .rf-tag{display:inline-block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:1px 5px;margin-right:6px;border-radius:4px;color:#8a6a22;background:#dcbc7233;border:1px solid #dcbc7266}
 :root[data-night="1"] .rf-p b{color:var(--gold)}
@@ -7096,7 +7100,7 @@ function openForecast(days, fxOpen) {
 const itemKey = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 // --- reference rates: a product list from an earlier project, a benchmark until your own POs and bills replace it ---
 let rateRefD = LS.get("ng.rateref", null), RREF = null;
-const rateRef = () => { if (RREF) return RREF; RREF = {}; const C = rateRefD?.cats || []; (rateRefD?.items || []).forEach(([n, u, h, r, c]) => (RREF[itemKey(n)] = { name: n, unit: u, hsn: h, r: num(r), cat: C[c] || "" })); return RREF; };
+const rateRef = () => { if (RREF) return RREF; RREF = {}; const C = rateRefD?.cats || []; (rateRefD?.items || []).forEach(([n, u, h, r, c, sb, br]) => (RREF[itemKey(n)] = { name: n, unit: u, hsn: h, r: num(r), cat: C[c] || "", sub: sb || "", brand: br || "", q: itemKey(`${n} ${sb || ""} ${br || ""}`) })); return RREF; };
 const refN = () => (rateRefD?.items || []).length;
 function itemOptions() { const S = new Set(), o = []; const add = (n) => { const k = itemKey(n); if (n && !S.has(k)) { S.add(k); o.push(`<option value="${esc(n)}"></option>`); } }; Object.values(rateBook()).forEach((e) => add(e.name)); Object.values(rateRef()).forEach((e) => add(e.name)); return o.join(""); }
 const rbName = (n) => String(n || "").replace(/\s*·\s*[\d.,]+\s*(boxes|box|pcs|pc|pieces|nos)\s*$/i, "").trim();
@@ -7133,21 +7137,25 @@ function rateHint(row, vid, vendor) {
 }
 // a partner loads a product list (Excel): interiors items kept, repeats merged, rates kept as a reference
 const RR_CAT = { HARDWARE: "Hardware", ELECTRICALS: "Electricals", ELECTRICAL: "Electricals", PLUMBING: "Plumbing", "CP FITTING": "CP fittings", "CP FITTINGS": "CP fittings", CHEMICAL: "Chemicals & adhesives", CHEMICALS: "Chemicals & adhesives", PAINTING: "Paint", PAINT: "Paint", DOOR: "Doors", DOORS: "Doors", "FLUSH DOOR": "Doors", "GLASS & WINDOW": "Glass & windows", GLASS: "Glass & windows", TILES: "Tiles", TILING: "Tiles", PLYWOOD: "Plywood & wood", WOOD: "Plywood & wood", "LABELS & BOARD": "Laminates & boards", "LAMINATE SHEET": "Laminates & boards", LAMINATES: "Laminates & boards", LAMINATE: "Laminates & boards", FURNITURE: "Furniture", "MARBLES & GRANITE": "Marble & granite", "TILES & MARBELS": "Marble & granite", MARBLE: "Marble & granite", "KITCHEN FITTINGS": "Kitchen fittings", "KITCHEN SINK": "Kitchen fittings", LIGHTING: "Electricals", SANITARY: "CP fittings" };
+const RR_BR = ["ASHIRVAD", "ASTRAL", "SUPREME", "FINOLEX", "PRINCE", "WAVIN", "POLYCAB", "HAVELLS", "ANCHOR", "ROMA", "PENTA", "LEGRAND", "SCHNEIDER", "GM", "KEI", "RR KABEL", "V-GUARD", "CROMPTON", "PHILIPS", "WIPRO", "SYSKA", "ORIENT", "BAJAJ", "KREST", "ZOLOTO", "JAQUAR", "CERA", "HINDWARE", "PARRYWARE", "KOHLER", "GROHE", "AMERICAN STANDARD", "ASIAN", "BERGER", "NEROLAC", "DULUX", "BIRLA", "JK", "CENTURY", "GREENPLY", "KITPLY", "MERINO", "HETTICH", "HAFELE", "EBCO", "DORSET", "GODREJ", "EUROPA", "KAJARIA", "SOMANY", "JOHNSON", "NITCO", "SIMPOLO", "PIDILITE", "FEVICOL", "DR FIXIT", "SIKA", "MYK", "LATICRETE", "ROFF", "SAINT GOBAIN", "GYPROC", "EVEREST", "TATA", "JINDAL", "JSW", "KAMDHENU", "ULTRATECH", "AMBUJA", "ACC", "SUPREMA", "PRECISION", "INDO"];
+const rrBrand = (n) => { const u = " " + String(n).toUpperCase().replace(/[^A-Z0-9 -]/g, " ").replace(/\s+/g, " ") + " "; const b = RR_BR.find((x) => u.includes(" " + x + " ")); return b ? b.split(" ").map((w) => w[0] + w.slice(1).toLowerCase()).join(" ").replace("Rr ", "RR ").replace("Jk", "JK").replace("Jsw", "JSW").replace("Acc", "ACC").replace("Kei", "KEI").replace("Gm", "GM").replace("Myk", "MYK").replace("Dr ", "Dr. ") : ""; };
 const RR_U = { PCS: "Pcs", PC: "Pcs", NOS: "Nos", NO: "Nos", MTR: "Mtr", MTRS: "Mtr", SFT: "Sqft", SQFT: "Sqft", KG: "Kg", KGS: "Kg", BOX: "Box", BOXES: "Box", SETS: "Set", SET: "Set", LTR: "Ltr", LTRS: "Ltr", BAGS: "Bag", BAG: "Bag", PCKT: "Pkt", PKT: "Pkt", COILS: "Coil", COIL: "Coil", BUNDLE: "Bundle", DOORS: "Door", GALLON: "Gallon", FT: "Ft", RFT: "Rft", DRUM: "Drum", BUCKET: "Bucket", UNIT: "Unit", ROLL: "Roll", ROLLS: "Roll", SHEET: "Sheet", SHEETS: "Sheet", SQM: "Sqm", PAIR: "Pair", JOB: "Job", CUM: "Cum", TON: "Ton", BRASS: "Brass" };
 function rrParse(rows) {
   const hi = rows.findIndex((r) => r.some((c) => /product\s*name|item\s*name|description/i.test(c)) && r.some((c) => /rate|price/i.test(c))); if (hi < 0) throw new Error("No header row with an item name and a rate was found.");
   const H = rows[hi].map((c) => String(c).trim().toLowerCase()), col = (re) => H.findIndex((h) => re.test(h));
-  const cN = col(/product\s*name|item\s*name|^item$|description/), cR = col(/purchase\s*rate|^rate$|purchase\s*price|^price$/) >= 0 ? col(/purchase\s*rate|^rate$|purchase\s*price|^price$/) : col(/rate|price/), cU = col(/^unit|uom/), cH = col(/hsn|sac/), cC = col(/^category/), cT = col(/product\s*type|^type$/);
+  const cN = col(/product\s*name|item\s*name|^item$|description/), cR = col(/purchase\s*rate|^rate$|purchase\s*price|^price$/) >= 0 ? col(/purchase\s*rate|^rate$|purchase\s*price|^price$/) : col(/rate|price/), cU = col(/^unit|uom/), cH = col(/hsn|sac/), cC = col(/^category/), cT = col(/product\s*type|^type$/), cS = col(/sub\s*-?\s*category|^group$/), cB = col(/^(brand|make|company|manufacturer)/);
   const keep = new Map(), skip = { site: 0, service: 0, rate: 0, repeat: 0 };
   rows.slice(hi + 1).forEach((r) => {
     const raw = String(r[cN] || "").replace(/\s+/g, " ").trim(), rate = parseFloat(String(r[cR] || "").replace(/[₹,\s]/g, "")); if (!raw) return;
     const cat = cC >= 0 ? RR_CAT[String(r[cC] || "").trim().toUpperCase()] : "Items"; if (!cat) { skip.site++; return; }
     if (cT >= 0 && /service/i.test(r[cT])) { skip.service++; return; }
     if (!(rate > 0)) { skip.rate++; return; }
-    const name = /[A-Za-z)\]]\s+\d{1,2}$/.test(raw) ? raw.replace(/\s+\d{1,2}$/, "") : raw, ut = String(r[cU] || "").trim(), u = RR_U[ut.toUpperCase()] || ut.replace(/\b\w/g, (x) => x.toUpperCase()).replace(/\B\w+/g, (x) => x.toLowerCase());
+    const sub = cS >= 0 ? String(r[cS] || "").replace(/\s+/g, " ").trim() : "", base = /[A-Za-z)\]]\s+\d{1,2}$/.test(raw) ? raw.replace(/\s+\d{1,2}$/, "") : raw;
+    const subW = itemKey(sub).length >= 3 ? sub.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3) : [], name = sub && subW.length && !subW.some((w) => base.toLowerCase().includes(w)) ? `${sub} ${base}` : base; /* a bare size like 1" or 800*800 gets its kind in front */
+    const brand = (cB >= 0 ? String(r[cB] || "").trim() : "") || rrBrand(name), ut = String(r[cU] || "").trim(), u = RR_U[ut.toUpperCase()] || ut.replace(/\b\w/g, (x) => x.toUpperCase()).replace(/\B\w+/g, (x) => x.toLowerCase());
     const h = String(cH >= 0 ? r[cH] : "").split(".")[0].trim(), k = itemKey(name);
-    if (keep.has(k)) { skip.repeat++; keep.delete(k); } keep.set(k, [name, u, h.length >= 4 ? h : "", Math.round(rate * 100) / 100, cat]); });
-  const cats = [...new Set([...keep.values()].map((x) => x[4]))].sort(), items = [...keep.values()].map((x) => [x[0], x[1], x[2], x[3], cats.indexOf(x[4])]).sort((a, b) => a[4] - b[4] || a[0].localeCompare(b[0]));
+    if (keep.has(k)) { skip.repeat++; keep.delete(k); } keep.set(k, [name, u, h.length >= 4 ? h : "", Math.round(rate * 100) / 100, cat, sub, brand]); });
+  const cats = [...new Set([...keep.values()].map((x) => x[4]))].sort(), items = [...keep.values()].map((x) => [x[0], x[1], x[2], x[3], cats.indexOf(x[4]), x[5] || "", x[6] || ""]).sort((a, b) => a[4] - b[4] || a[0].localeCompare(b[0]));
   return { cats, items, skip };
 }
 function rrLoad() {
@@ -7182,9 +7190,12 @@ function openRates(tab, cat) {
   B.querySelectorAll("[data-rbt]").forEach((b) => (b.onclick = () => openRates(b.dataset.rbt)));
   if (tab === "ref") {
     let C = cat || "All";
-    const draw = () => { const q = itemKey($("#rq").value), L = RF.filter((e) => (C === "All" || e.cat === C) && (!q || itemKey(e.name).includes(q))), mine = rateBook();
-      $("#rfL").innerHTML = L.length ? L.slice(0, 80).map((e) => { const m = mine[itemKey(e.name)]; return `<div class="rf-r"><div class="rf-n"><b>${esc(e.name)}</b><span>${esc(e.cat)}${e.hsn ? ` · HSN ${esc(e.hsn)}` : ""}</span></div><div class="rf-p"><b>₹${e.r.toLocaleString("en-IN")}</b><small>${e.unit ? "per " + esc(e.unit) : ""}</small>${m ? `<em class="${m.last.r > e.r * 1.05 ? "up" : "dn"}">You paid ₹${m.last.r.toLocaleString("en-IN")}</em>` : ""}</div></div>`; }).join("") + (L.length > 80 ? `<p class="rf-more">${(L.length - 80).toLocaleString("en-IN")} more. Type a few letters to narrow it down.</p>` : "")
-        : `<div class="empty"><img src="${nayoPic("shrug")}" alt=""><div>Nothing on the list matches.</div></div>`; };
+    const draw = () => { const q = itemKey($("#rq").value), W = $("#rq").value.toLowerCase().split(/\s+/).map(itemKey).filter(Boolean), Q = RF.filter((e) => !q || W.every((w) => (e.q || itemKey(e.name)).includes(w))), L = Q.filter((e) => C === "All" || e.cat === C), mine = rateBook();
+      B.querySelectorAll("[data-rfc]").forEach((b) => { const c = b.dataset.rfc, n = c === "All" ? Q.length : Q.filter((e) => e.cat === c).length; b.querySelector("i").textContent = n.toLocaleString("en-IN"); b.classList.toggle("nil", !n); });
+      $("#rfL").innerHTML = L.length ? L.slice(0, 80).map((e) => { const m = mine[itemKey(e.name)]; return `<div class="rf-r"><div class="rf-n"><b>${esc(e.name)}</b><span>${e.brand ? `<i class="rf-br">${esc(e.brand)}</i>` : ""}${esc(e.sub && !itemKey(e.name).startsWith(itemKey(e.sub)) ? e.sub.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + " · " : "")}${esc(e.cat)}${e.hsn ? ` · HSN ${esc(e.hsn)}` : ""}</span></div><div class="rf-p"><b>₹${e.r.toLocaleString("en-IN")}</b><small>${e.unit ? "per " + esc(e.unit) : ""}</small>${m ? `<em class="${m.last.r > e.r * 1.05 ? "up" : "dn"}">You paid ₹${m.last.r.toLocaleString("en-IN")}</em>` : ""}</div></div>`; }).join("") + (L.length > 80 ? `<p class="rf-more">${(L.length - 80).toLocaleString("en-IN")} more. Type a few letters to narrow it down.</p>` : "")
+        : Q.length ? `<div class="empty"><img src="${nayoPic("shrug")}" alt=""><div>Nothing in ${esc(C)} matches. <button type="button" class="lnk" id="rfAll">Show ${Q.length.toLocaleString("en-IN")} match${Q.length > 1 ? "es" : ""} in all categories</button></div></div>`
+        : `<div class="empty"><img src="${nayoPic("shrug")}" alt=""><div>Nothing on the list matches.</div></div>`;
+      if ($("#rfAll")) $("#rfAll").onclick = () => { C = "All"; B.querySelectorAll("[data-rfc]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.rfc === "All")); draw(); }; };
     $("#rq").oninput = draw; B.querySelectorAll("[data-rfc]").forEach((b) => (b.onclick = () => { C = b.dataset.rfc; B.querySelectorAll("[data-rfc]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); })); draw();
   } else $("#rq").oninput = (e) => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".rb-r").forEach((r) => (r.hidden = !r.dataset.q.includes(q))); };
   $("#rBack").onclick = () => openPay();
