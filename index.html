@@ -472,6 +472,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .pk-note{font-size:12.5px;color:var(--sub);margin:0 0 8px}
 #pdGo:disabled{opacity:.55}
 @media (max-width:420px){.pk{gap:6px}.pk button{padding:9px 8px}.pk button b{font-size:12px}}
+
+/* ---- vendor account + pay against ---- */
+.va{background:#231f20;color:#fff;border-radius:16px;padding:12px 14px;margin:10px 0 4px;box-shadow:inset 0 -3px 0 var(--red)}
+.va-h span{display:block;font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#dcbc72}.va-h b{display:block;font-size:16px;margin:2px 0 8px}
+.va-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.va-g div{background:#ffffff0f;border-radius:10px;padding:6px 7px}.va-g span{display:block;font-size:9.5px;letter-spacing:.4px;opacity:.65;text-transform:uppercase}.va-g b{display:block;font-size:13px;font-variant-numeric:tabular-nums;margin-top:2px}
+.va-g .hl b{color:#f0d99f}.va-g .due b{color:#ff8a8f}
+@media (max-width:420px){.va-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.vf{display:grid;gap:6px;margin-bottom:10px}
+.vf-o{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;text-align:left;background:var(--chip);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.vf-o i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:14px}
+.vf-o b{display:block;font-size:13.5px}.vf-o em{display:block;font-style:normal;font-size:11.5px;color:var(--sub)}
+.vf-o strong{font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.vf-o.q{padding:8px 12px;border-style:dashed}.vf-o.q b{font-size:12.5px}
+.vf-o.w strong{color:#c28a12}
+.vf-o[aria-checked=true]{border-color:var(--red);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 16%,transparent);background:color-mix(in srgb,var(--red) 6%,var(--chip))}
+.vf-o[aria-checked=true] i{background:var(--red);color:#fff}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -6439,7 +6456,11 @@ function payForm(v0, fromPO) {
     payForm.ai = false;
     const k = contracts[v.contractId], before = k ? profitOf(k) : null;
     v.at = v.at || new Date().toISOString();
-    await savePay(v); openPay();
+    await savePay(v);
+    let adj = 0; if (!v0 && v.poId) { const onPO = vendorAdvance(v.vendor.name).filter((a) => a.poId === v.poId).reduce((s2, a) => s2 + advLeft(a), 0); adj = r2(Math.min(onPO, num(v.amount)));
+      if (adj > 0.009) { v.pays = [...(v.pays || []), { id: uid(), at: new Date().toISOString(), amt: adj, date: v.date, mode: ADJ, ref: `Advance on ${pos[v.poId]?.no || "PO"}` }]; await savePay(v); await useAdvance(v, adj, v.date); } }
+    openPay();
+    if (adj > 0.009) { const left = r2(num(v.amount) - paidOf(v)); say(`Saved. ${money(adj)} of your advance on ${pos[v.poId]?.no || "the PO"} came off this bill${left > 0.5 ? `; ${money(left)} left to pay` : "; it's fully paid"}.`); return; }
     const warn = k && budgetAlert(k, before, v.cat), av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0);
     if (v.poOver) say(`Saved, flagged against ${pos[v.poId].no}: ${v.poOver[0]}.`); else say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : payForm.nayoOk ? `NAYO checked it, all good. Bill from ${v.vendor.name} saved.` : payForm.notes?.length ? `Saved. NAYO noted: ${payForm.notes[0]}${payForm.notes.length > 1 ? ` (+${payForm.notes.length - 1} more)` : ""}` : `Bill from ${v.vendor.name} saved.`));
   };
@@ -6489,6 +6510,12 @@ const TDS_K = {
   tech: { label: "Technical services", short: "Technical 2%", old: "194J", rate: 2, agg: 50000 },
   none: { label: "No TDS (material / goods supplier)", short: "No TDS", rate: 0 } };
 const vKey = (n) => String(n || "").trim().toLowerCase();
+// one vendor, one name: "Rangoli Concepts Pvt Ltd" is the same as "Rangoli Concepts"
+const vCore = (n) => String(n || "").toLowerCase().replace(/\bm\/s\b/g, "").replace(/\b(pvt|private|ltd|limited|llp|the|and)\b\.?/g, "").replace(/&/g, "").replace(/[^a-z0-9]/g, "");
+function vNameMap() { const m = new Map(); [...Object.values(pos).filter((p) => p.status !== "cancelled"), ...Object.values(pay)].sort((a, b) => String(a.at || a.date || "").localeCompare(String(b.at || b.date || ""))).forEach((x) => { const n = String(x.vendor?.name || "").trim(), c = vCore(n); if (c && !m.has(c)) m.set(c, n); }); return m; }
+const vSnap = (n) => { const c = vCore(n), hit = c ? vNameMap().get(c) : null; return hit && hit !== String(n || "").trim() ? hit : null; };
+function vendorOf(name) { const n = vKey(name), all = [...Object.values(pay), ...Object.values(pos)].filter((x) => vKey(x.vendor?.name) === n).sort((a, b) => String(b.at || b.date || "").localeCompare(String(a.at || a.date || ""))); const v = { name: String(name).trim(), phone: "", gstin: "" }; all.forEach((x) => { if (!v.phone && x.vendor.phone) v.phone = x.vendor.phone; if (!v.gstin && x.vendor.gstin) v.gstin = x.vendor.gstin; }); return v; }
+document.addEventListener("change", (e) => { const el = e.target; if (!el.matches?.("#pV,#oV,#aV")) return; const s2 = vSnap(el.value); if (s2) { el.value = s2; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); say(`Matched to ${s2}, already in your books.`); } }, true);
 const tdsOf = (name) => (co.tdsV || {})[vKey(name)] || null;
 const fyRange = (d) => { const f = fyOf(d); return [`20${f.slice(0, 2)}-04-01`, `20${f.slice(3)}-03-31`]; };
 const exGst = (v) => num(v.amount) > 0 ? Math.max(0, num(v.amount) - num(v.gst)) / num(v.amount) : 1;
@@ -6632,44 +6659,66 @@ function openPayDesk(side = "in", f = {}) {
     $("#dBody").onclick = (e) => { const t = e.target.closest("[data-pds]"); if (t) return openPayDesk(t.dataset.pds); const b = e.target.closest("[data-pdin]"); if (b) { if (dirty && !confirmLeave()) return; recordPayment(book[b.dataset.pdin]); } };
     return;
   }
+  // --- pay a vendor: pick them, see their account, pay against their own papers ---
   const projOpts = `<option value="">General / office</option>${Object.values(contracts).map((k) => `<option value="${esc(k.id)}" ${(f.k ?? (roadK && contracts[roadK] ? roadK : "")) === k.id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}`;
+  const names = [...vNameMap().values()].sort((a, b) => a.localeCompare(b));
   openDrawer("Record a payment", `${tabs}
-    <div class="pd-form"><div class="fl"><label for="pdV">Paid to</label><input class="inp" id="pdV" list="pdVl" autocomplete="off" placeholder="Vendor, contractor or worker" value="${esc(f.v || "")}"><datalist id="pdVl">${Object.values(vend).map((v) => `<option value="${esc(v.name)}">`).join("")}</datalist></div>
-    <div id="pdKind"></div><div id="pdBills"></div>
-    <div class="grid2"><div class="fl"><label for="pdA">Amount (₹)</label><input class="inp big" id="pdA" inputmode="decimal" value="${esc(f.a || "")}"></div><div class="fl"><label for="pdD">Paid on</label><input class="inp" id="pdD" type="date" value="${f.d || todayStr()}"></div>
+    <div class="pd-form"><div class="fl"><label for="pdV">Paid to</label><input class="inp" id="pdV" list="pdVl" autocomplete="off" placeholder="Pick a vendor, contractor or worker" value="${esc(f.v || "")}"><datalist id="pdVl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
+    <div id="pdAcc"></div><div id="pdFor"></div>
+    <div id="pdPay" hidden><div class="grid2"><div class="fl"><label for="pdA">Amount (₹)</label><input class="inp big" id="pdA" inputmode="decimal" value="${esc(f.a || "")}"></div><div class="fl"><label for="pdD">Paid on</label><input class="inp" id="pdD" type="date" value="${f.d || todayStr()}"></div>
     <div class="fl"><label for="pdM">How</label><select class="inp" id="pdM">${MODES.map((m) => `<option ${f.m === m ? "selected" : ""}>${m}</option>`).join("")}</select></div><div class="fl"><label for="pdR">UTR / cheque no.</label><input class="inp" id="pdR" value="${esc(f.r || "")}"></div></div>
-    <div class="pd-new" id="pdNew"><div class="grid2"><div class="fl"><label for="pdK">Project</label><select class="inp" id="pdK">${projOpts}</select></div><div class="fl"><label for="pdC">For</label><select class="inp" id="pdC">${CATS.map((c) => `<option ${(f.c || "Contractor / labour") === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+    <div class="pd-new" id="pdNew"><div class="grid2"><div class="fl" id="pdKf"><label for="pdK">Project</label><select class="inp" id="pdK">${projOpts}</select></div><div class="fl" id="pdCf"><label for="pdC">For</label><select class="inp" id="pdC">${CATS.map((c) => `<option ${(f.c || "Contractor / labour") === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
       <div class="fl" style="grid-column:1/-1"><label for="pdN">Note</label><input class="inp" id="pdN" placeholder="e.g. Week 2 labour, carpentry" value="${esc(f.n || "")}"></div></div></div>
-    <div class="msg" id="pdMsg"></div><button class="btn red" type="button" id="pdGo" style="width:100%;justify-content:center">Continue</button></div>`);
-  let pick = "", kind = f.kind || "";
-  const KINDS = [["bill", "⎙", "Against their bill", "Their bill came in"], ["adv", "⇢", "Advance", "Bill comes later; adjusted then"], ["direct", "✓", "Direct, no bill", "Labour, petty work, cash"]];
-  const bills = () => { const nm = $("#pdV").value.trim(), n = vKey(nm), open = n ? toPay().filter((o) => vKey(o.v.vendor.name) === n) : [];
-    if (n && open.length && !kind) kind = "bill";
-    if (kind === "bill" && !open.some((o) => o.v.id === pick)) pick = open[0]?.v.id || "";
-    if (kind !== "bill") pick = "";
-    $("#pdKind").innerHTML = n ? `<div class="pk-h">What is this payment?</div><div class="pk" role="radiogroup" aria-label="What is this payment">${KINDS.map(([k, i, t, sub]) => `<button type="button" role="radio" data-pk="${k}" aria-checked="${kind === k}" class="pk-${k}"><i>${i}</i><b>${t}</b><em>${k === "bill" ? (open.length ? `${open.length} open bill${open.length > 1 ? "s" : ""}` : "No open bill yet") : sub}</em></button>`).join("")}</div>` : "";
-    $("#pdBills").innerHTML = kind === "bill" ? (open.length ? `<div class="pd-pick"><span>Which bill?</span>${open.map((o) => `<button type="button" data-pdb="${esc(o.v.id)}" aria-pressed="${pick === o.v.id}"><b>Bill ${esc(o.v.no || "—")}</b><em>${fmtD(o.v.date)} · ${esc(projName(o.v.contractId))}</em><i>${money(o.bal)} left</i></button>`).join("")}</div>`
-        : `<div class="pd-hint pk-warn"><b>No open bill from ${esc(nm)}.</b> If they haven't billed you yet, pick <b>Advance</b>. If you have their bill, add it first. <button type="button" class="lnk" data-nv="addvb">Add their bill</button></div>`)
-      : kind === "adv" ? `<div class="pd-hint pk-note">${(() => { const held = r2(vendorAdvance(nm).reduce((x, y) => x + advLeft(y), 0)); return `Held as an advance to ${esc(nm)}${held > 0.5 ? ` (${money(held)} already held)` : ""}. When their bill comes in, the app offers to adjust it.`; })()}</div>`
-      : kind === "direct" ? `<div class="pd-hint pk-note">Saved as paid and done: no bill will come for this.</div>` : "";
-    $("#pdNew").hidden = !!pick || !kind || (kind === "bill" && !open.length);
-    $("#pdC").closest(".fl").hidden = kind === "adv"; $("#pdN").placeholder = kind === "adv" ? "e.g. 4BHK, all tiles" : "e.g. Week 2 labour, carpentry";
-    if (pick && !num($("#pdA").value)) $("#pdA").value = open.find((o) => o.v.id === pick).bal;
-    goLabel(); };
-  const goLabel = () => { const nm = $("#pdV").value.trim(), a = num($("#pdA").value), g = $("#pdGo"); g.disabled = !nm || !kind || (kind === "bill" && !pick);
-    g.textContent = !nm ? "Continue" : !kind ? "Pick what this payment is" : kind === "bill" ? (pick ? `Pay${a ? " " + money(a) : ""} against bill ${pay[pick]?.no || ""}`.replace(/\s+$/, "") : "Add their bill first") : kind === "adv" ? `Save${a ? " " + money(a) : ""} as an advance to ${nm.split(" ").slice(0, 2).join(" ")}` : `Save${a ? " " + money(a) : ""} as a direct payment`; };
-  $("#pdV").oninput = () => { kind = ""; bills(); }; $("#pdA").addEventListener("input", goLabel); bills();
-  $("#dBody").onclick = (e) => { const t = e.target.closest("[data-pds]"); if (t) return openPayDesk(t.dataset.pds); const k = e.target.closest("[data-pk]"); if (k) { kind = k.dataset.pk; $("#pdA").value = ""; bills(); return; } const b = e.target.closest("[data-pdb]"); if (b) { pick = b.dataset.pdb; $("#pdA").value = ""; bills(); } };
+    <div id="pdWarn"></div></div>
+    <div class="msg" id="pdMsg"></div><button class="btn red" type="button" id="pdGo" style="width:100%;justify-content:center" disabled>Pick who you paid</button></div>`);
+  let sel = f.sel || "";
+  const acct = (nm) => { const n = vKey(nm), mine = (x) => vKey(x.vendor?.name) === n;
+    const P = Object.values(pos).filter((p) => mine(p) && !["cancelled", "draft"].includes(poState(p))), B = vBills().filter(mine), A = advances().filter(mine);
+    const ordered = r2(P.reduce((a, p) => a + poTotal(p).total, 0)), billed = r2(B.filter((v) => !v.direct).reduce((a, v) => a + num(v.amount), 0));
+    const paid = r2(B.reduce((a, v) => a + (v.pays || []).filter((x) => x.mode !== ADJ).reduce((s2, x) => s2 + num(x.amt) + num(x.tds), 0), 0) + A.reduce((a, x) => a + num(x.amount), 0));
+    const held = r2(A.reduce((a, x) => a + advLeft(x), 0)), open = toPay().filter((o) => mine(o.v)), due = r2(open.reduce((a, o) => a + o.bal, 0));
+    const openPO = P.filter((p) => ["open", "part"].includes(poState(p))).map((p) => { const ahead = r2(A.filter((a) => a.poId === p.id).reduce((s2, a) => s2 + num(a.amount), 0)), onBills = r2(poBills(p).reduce((s2, v) => s2 + paidOf(v), 0)); return { p, tot: poTotal(p).total, ahead, onBills, left: r2(poTotal(p).total - ahead - onBills) }; });
+    return { P, B, A, ordered, billed, paid, held, open, due, openPO, known: P.length + B.length + A.length > 0 }; };
+  const draw = () => {
+    const nm = $("#pdV").value.trim(); if (!nm) { $("#pdAcc").innerHTML = $("#pdFor").innerHTML = ""; $("#pdPay").hidden = true; return goLabel(); }
+    const C = acct(nm), opts = [...C.open.map((o) => ({ k: "bill:" + o.v.id, i: "⎙", t: `Bill ${o.v.no || "—"}`, s: `${fmtD(o.v.date)} · ${projName(o.v.contractId)}`, a: `${money(o.bal)} left` })),
+      ...C.openPO.map((x) => ({ k: "po:" + x.p.id, i: "⇢", t: `Advance on ${x.p.no}`, s: `Ordered ${lakh(x.tot)}${x.ahead + x.onBills > 0.5 ? ` · paid ${lakh(x.ahead + x.onBills)}` : ""}`, a: x.left > 0.5 ? `${lakh(x.left)} not paid yet` : "fully paid ahead", w: x.left <= 0.5 })),
+      { k: "adv", i: "↗", t: "Advance, no PO", s: "Bill or PO comes later", a: "", q: 1 }, { k: "other", i: "✓", t: "Other payment", s: "No PO, no bill: labour, petty, cash", a: "", q: 1 }];
+    if (!opts.some((o) => o.k === sel)) sel = C.open.length + C.openPO.length === 1 ? opts[0].k : "";
+    $("#pdAcc").innerHTML = C.known ? `<div class="va"><div class="va-h"><span>Account</span><b>${esc(nm)}</b></div><div class="va-g"><div><span>Ordered</span><b>${lakh(C.ordered)}</b></div><div><span>Billed</span><b>${lakh(C.billed)}</b></div><div><span>Paid</span><b>${lakh(C.paid)}</b></div><div class="${C.held > 0.5 ? "hl" : ""}"><span>Advance held</span><b>${lakh(C.held)}</b></div><div class="${C.due > 0.5 ? "due" : ""}"><span>Due now</span><b>${lakh(C.due)}</b></div></div></div>`
+      : `<div class="pd-hint pk-note">New name: <b>${esc(nm)}</b> isn't in your books yet. If you're buying material, make a PO first so payments link to it.</div>`;
+    $("#pdFor").innerHTML = `<div class="pk-h">Pay against</div><div class="vf">${opts.map((o) => `<button type="button" role="radio" class="vf-o ${o.q ? "q" : ""} ${o.w ? "w" : ""}" data-vf="${esc(o.k)}" aria-checked="${sel === o.k}"><i>${o.i}</i><span><b>${esc(o.t)}</b><em>${esc(o.s)}</em></span>${o.a ? `<strong>${esc(o.a)}</strong>` : ""}</button>`).join("")}</div>`;
+    $("#pdPay").hidden = !sel;
+    const [t, id] = sel.split(":");
+    $("#pdNew").hidden = t === "bill"; $("#pdCf").hidden = t !== "other"; $("#pdKf").hidden = t === "po";
+    $("#pdN").placeholder = t === "other" ? "e.g. Week 2 labour, carpentry" : "e.g. 4BHK, all tiles";
+    if (t === "bill" && !num($("#pdA").value)) $("#pdA").value = C.open.find((o) => o.v.id === id)?.bal || "";
+    if (t === "po") { const x = C.openPO.find((y) => y.p.id === id); if (x?.p.contractId) $("#pdK").value = x.p.contractId; }
+    warn(); goLabel(); };
+  const warn = () => { const [t, id] = sel.split(":"), a = num($("#pdA").value); let w = "";
+    if (t === "po" && a > 0) { const x = acct($("#pdV").value.trim()).openPO.find((y) => y.p.id === id); if (x && a > x.left + 0.5) w = `<div class="paywarn"><b>${money(r2(a - Math.max(0, x.left)))} more than ${esc(x.p.no)} is worth.</b><span>${esc(x.p.no)} is ${money(x.tot)}; ${money(r2(x.ahead + x.onBills))} is already paid against it. Check the amount, or raise the PO if the order grew.</span></div>`; }
+    $("#pdWarn").innerHTML = w; };
+  const goLabel = () => { const nm = $("#pdV").value.trim(), a = num($("#pdA").value), g = $("#pdGo"), [t, id] = sel.split(":"), first = nm.split(" ").slice(0, 2).join(" "), amt = a ? " " + money(a) : "";
+    g.disabled = !nm || !sel;
+    g.textContent = !nm ? "Pick who you paid" : !sel ? "Pick what it's against" : t === "bill" ? `Pay${amt} against bill ${pay[id]?.no || ""}`.trim() : t === "po" ? `Save${amt} as advance on ${pos[id]?.no || "the PO"}` : t === "adv" ? `Save${amt} as an advance to ${first}` : `Save${amt} as a payment to ${first}`; };
+  const snapV = () => { const s2 = vSnap($("#pdV").value); if (s2) { $("#pdV").value = s2; say(`Matched to ${s2}, already in your books.`); return true; } return false; };
+  $("#pdV").oninput = () => { sel = ""; draw(); }; $("#pdV").onchange = () => { if (snapV()) { sel = ""; draw(); } }; /* redraw only if the name changed, so a tap on an option isn't lost */ $("#pdA").addEventListener("input", () => { warn(); goLabel(); });
+  if (f.v) snapV(); draw();
+  $("#dBody").onclick = (e) => { const t = e.target.closest("[data-pds]"); if (t) return openPayDesk(t.dataset.pds); const o = e.target.closest("[data-vf]"); if (o) { sel = o.dataset.vf; $("#pdA").value = ""; draw(); } };
   $("#pdGo").onclick = async () => {
-    const name = $("#pdV").value.trim(), a = num($("#pdA").value);
-    if (!name) return ($("#pdMsg").textContent = "Who did you pay?"); if (!kind) return ($("#pdMsg").textContent = "Pick what this payment is: against a bill, an advance, or direct."); if (!(a > 0)) return ($("#pdMsg").textContent = "Enter the amount paid.");
-    const pre = { a, d: $("#pdD").value || todayStr(), m: $("#pdM").value, r: $("#pdR").value.trim(), back: null }, F = { v: name, a, d: pre.d, m: pre.m, r: pre.r, k: $("#pdK").value, c: $("#pdC").value, n: $("#pdN").value, kind }; pre.back = () => openPayDesk("out", F);
-    if (kind === "bill") { if (!pick) return; const v = pay[pick], bal = r2(num(v.amount) - paidOf(v)); if (a > bal + 0.009) return ($("#pdMsg").textContent = `Bill ${v.no || ""} has only ${money(bal)} left. Record the rest as an advance.`); return payNow(v, pre); }
-    const V = vend[vKey(name)] || { name, phone: "", gstin: "" };
-    if (kind === "adv") { const at = new Date().toISOString(); $("#pdGo").disabled = true;
-      try { await savePay({ id: "a" + uid(), kind: "advance", at, vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, amount: a, date: pre.d, mode: pre.m, ref: pre.r, contractId: $("#pdK").value, note: $("#pdN").value.trim(), used: [] }); }
-      catch { $("#pdGo").disabled = false; return; }
-      openDrawer("Advance saved", `<div class="dz-hd"><img src="${nayoPic("clap")}" alt=""><div><span>${esc(V.name)}</span><b>${money(a)} advance</b><em>${fmtD(pre.d)}${pre.r ? " · " + esc(pre.r) : ""}${$("#pdK").value ? " · " + esc(projName($("#pdK").value)) : ""}</em></div></div><p class="sub">Nothing is billed yet. When ${esc(V.name)}'s bill comes in, add it and the app offers to adjust this advance against it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn red" data-nv="out">Record another</button><button type="button" class="btn" data-nv="vb">Vendor bills</button></div>`);
+    snapV(); const name = $("#pdV").value.trim(), a = num($("#pdA").value), [t, id] = sel.split(":");
+    if (!name) return ($("#pdMsg").textContent = "Who did you pay?"); if (!sel) return ($("#pdMsg").textContent = "Pick what the payment is against."); if (!(a > 0)) return ($("#pdMsg").textContent = "Enter the amount paid.");
+    const pre = { a, d: $("#pdD").value || todayStr(), m: $("#pdM").value, r: $("#pdR").value.trim(), back: null }, F = { v: name, a, d: pre.d, m: pre.m, r: pre.r, k: $("#pdK").value, c: $("#pdC").value, n: $("#pdN").value, sel }; pre.back = () => openPayDesk("out", F);
+    if (t === "bill") { const v = pay[id], bal = r2(num(v.amount) - paidOf(v)); if (a > bal + 0.009) return ($("#pdMsg").textContent = `Bill ${v.no || ""} has only ${money(bal)} left. Pay the rest as an advance.`); return payNow(v, pre); }
+    const V = vendorOf(name);
+    if (t === "po" || t === "adv") { const po = t === "po" ? pos[id] : null; $("#pdGo").disabled = true;
+      const rec = { id: "a" + uid(), kind: "advance", at: new Date().toISOString(), vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, amount: a, date: pre.d, mode: pre.m, ref: pre.r, contractId: po ? po.contractId || "" : $("#pdK").value, note: $("#pdN").value.trim() || (po ? `Advance on ${po.no}` : ""), used: [] };
+      if (po) rec.poId = po.id;
+      try { await savePay(rec); } catch { $("#pdGo").disabled = false; return; }
+      const x = po ? acct(V.name).openPO.find((y) => y.p.id === po.id) : null;
+      openDrawer("Advance saved", `<div class="dz-hd"><img src="${nayoPic("clap")}" alt=""><div><span>${esc(V.name)}</span><b>${money(a)} advance${po ? " on " + esc(po.no) : ""}</b><em>${fmtD(pre.d)}${pre.r ? " · " + esc(pre.r) : ""}${rec.contractId ? " · " + esc(projName(rec.contractId)) : ""}</em></div></div>
+        <p class="sub">${po ? `When ${esc(V.name)}'s bill against ${esc(po.no)} is added, this advance comes off it by itself.${x && x.left < -0.5 ? ` <b>${money(-x.left)} is now paid beyond the PO.</b>` : x ? ` ${money(Math.max(0, x.left))} of the PO is still unpaid.` : ""}` : `When ${esc(V.name)}'s bill comes in, the app offers to adjust this advance against it.`}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn red" data-nv="out">Record another</button><button type="button" class="btn" data-nv="vb">Vendor bills</button></div>`);
       return; }
     payNow({ id: "p" + uid(), vendor: { name: V.name, phone: V.phone || "", gstin: V.gstin || "" }, no: "", date: pre.d, due: pre.d, amount: a, gst: 0, contractId: $("#pdK").value, cat: $("#pdC").value, note: $("#pdN").value.trim(), pays: [], direct: true }, pre);
   };
@@ -7250,7 +7299,7 @@ function advForm() {
 }
 async function useAdvance(v, amt, date) { // takes from the oldest advances first
   let left = amt;
-  for (const a of vendorAdvance(v.vendor.name).sort((x, y) => x.date.localeCompare(y.date))) {
+  for (const a of vendorAdvance(v.vendor.name).sort((x, y) => (y.poId === v.poId && !!v.poId) - (x.poId === v.poId && !!v.poId) || x.date.localeCompare(y.date))) {
     if (left <= 0.009) break; const take = Math.min(left, advLeft(a));
     await savePay({ ...a, used: [...(a.used || []), { billId: v.id, amt: r2(take), date }] }); left = r2(left - take);
   }
