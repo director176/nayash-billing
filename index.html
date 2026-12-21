@@ -313,6 +313,42 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .aq-ph{display:flex;flex-wrap:wrap;gap:8px}.aq-add{width:86px;height:86px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;cursor:pointer;color:var(--sub);font-weight:700}.aq-add[hidden]{display:none}
 .aq-t{position:relative;width:86px;height:86px;border-radius:12px;overflow:hidden}.aq-t img{width:100%;height:100%;object-fit:cover}.aq-t button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
 .ck-add{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px}.so-q{margin:6px 0 0;font-size:13px}
+.pd-tabs button.oth[aria-selected="true"] i{color:#d4a84b}
+@media(max-width:520px){.pd-tabs span{display:none}.pd-tabs button{padding:10px 8px;column-gap:8px}.pd-tabs i{width:28px;height:28px}}
+.sp-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:0 0 14px}
+.sp-kinds button{display:grid;justify-items:start;gap:2px;padding:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:14px;cursor:pointer;font:inherit;text-align:left;min-width:0;position:relative}
+.sp-kinds i{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;background:color-mix(in srgb,var(--kc) 16%,transparent);color:var(--kc);margin-bottom:4px}
+.sp-kinds b{font-size:12.5px;line-height:1.2}.sp-kinds small{font-size:10px;color:var(--kc);font-weight:700}
+.sp-kinds button[aria-checked="true"]{border-color:var(--kc);box-shadow:0 0 0 2px color-mix(in srgb,var(--kc) 30%,transparent);background:color-mix(in srgb,var(--kc) 8%,var(--chip))}
+.sp-kinds button[aria-checked="true"] i{background:var(--kc);color:#fff}
+.sp-hint{color:var(--sub);font-size:13px;text-align:center}
+.sp-form{border-top:1px dashed var(--line);padding-top:12px}
+.sp-tk{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}.sp-tk em{font-style:normal;font-size:12px;color:var(--sub)}
+.sp-st{display:inline-block;font:800 10px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid var(--kc,#888);color:var(--kc,#888);border-radius:3px;transform:rotate(-3deg)}
+.sp-ded{margin:10px 0;padding:12px 14px;border:1.5px dashed #b5800f;border-radius:12px;background:color-mix(in srgb,#e0a42b 8%,transparent);display:grid;gap:8px}.sp-ded b{display:block;font-size:13.5px}.sp-ded em{font-style:normal;font-size:12px;color:var(--sub)}.sp-ded p{margin:0;font-size:13px}
+.sp-stamp{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none}.sp-stamp div{display:grid;justify-items:center;gap:2px;padding:18px 26px;border:3px solid var(--kc);color:var(--kc);background:color-mix(in srgb,var(--chip) 92%,transparent);border-radius:10px;transform:rotate(-6deg);animation:spst .9s cubic-bezier(.2,1.6,.4,1) both;box-shadow:0 20px 50px -20px #0008}
+.sp-stamp i{font-style:normal;font-size:26px}.sp-stamp b{font-size:12px;letter-spacing:2px;text-transform:uppercase}.sp-stamp span{font-family:var(--serif);font-size:26px;color:var(--ink)}.sp-stamp em{font-style:normal;font-size:12px;color:var(--sub)}
+@keyframes spst{0%{transform:scale(1.8) rotate(-12deg);opacity:0}60%{transform:scale(.96) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg)}}
+.sp-hero{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:16px 18px;margin-bottom:12px;box-shadow:inset 0 -3px 0 #d4a84b}.sp-hero>div{flex:1;min-width:0}
+.sp-hero span{display:block;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#d4a84b}.sp-hero b{display:block;font-family:var(--serif);font-size:30px;font-weight:600;margin:2px 0}.sp-hero em{font-style:normal;font-size:12.5px;opacity:.78}
+.sp-mo{margin-bottom:12px;overflow:auto}
+.sp-bars{display:grid;gap:7px;margin-bottom:6px}.sp-bar{display:grid;grid-template-columns:26px minmax(90px,150px) 1fr auto;gap:8px;align-items:center;font-size:12.5px}
+.sp-bar i{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:color-mix(in srgb,var(--kc) 16%,transparent);color:var(--kc)}
+.sp-bar div{height:8px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:9px;overflow:hidden}.sp-bar s{display:block;height:100%;background:var(--kc);border-radius:9px}.sp-bar b{font-variant-numeric:tabular-nums}
+@media(max-width:480px){.sp-bar{grid-template-columns:24px 1fr auto}.sp-bar div{grid-column:2/-1;grid-row:2}}
+.sp-sec h4{display:flex;align-items:baseline;gap:8px;margin:18px 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase}.sp-sec h4 em{font-style:normal;letter-spacing:0;text-transform:none;font-size:14px;color:#b5800f;font-weight:800}
+.sp-owe{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.sp-oc{padding:14px;border:1px solid var(--line);background:var(--chip);border-radius:14px;position:relative;overflow:hidden}.sp-oc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}.sp-oc.late{box-shadow:inset 0 0 0 1.5px var(--red)}
+.sp-oh{display:flex;justify-content:space-between;align-items:center;gap:6px}.sp-oh small{font-size:11px;color:var(--sub)}.sp-oc>b{display:block;font-size:16px;margin:8px 0 6px}
+.sp-pg{height:7px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:9px;overflow:hidden}.sp-pg s{display:block;height:100%;background:#2e7d4f}
+.sp-oc>em{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:6px}.sp-oc>em b{color:var(--ink)}.sp-oa{margin-top:10px}
+.sp-sal{display:flex;flex-wrap:wrap;gap:8px}.sp-sal div{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border:1px solid var(--line);background:var(--chip);border-radius:999px}.sp-sal b{font-size:13px}.sp-sal em{font-style:normal;font-size:12.5px;color:var(--sub)}
+.cl-av.sm{width:28px;height:28px;font-size:10.5px;grid-row:auto}
+.sp-row{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);background:var(--chip);border-radius:12px;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.sp-row>i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;background:color-mix(in srgb,var(--kc) 16%,transparent);color:var(--kc)}
+.sp-row b{display:block;font-size:14px}.sp-row em{display:block;font-style:normal;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-row strong{font-family:var(--serif);font-size:16px;text-align:right}.sp-row strong small{display:block;font-family:var(--sans,system-ui);font-size:10px;color:#b5800f;font-weight:600}
+.sp-left{padding:12px 14px;margin:6px 0 12px;border:1px solid var(--line);background:var(--chip);border-radius:12px}.sp-left span{font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:var(--sub)}.sp-left b{display:block;font-family:var(--serif);font-size:24px}
+.sp-bk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .rk-st{display:inline-block;flex:none;font:800 9.5px/1 var(--sans,system-ui);letter-spacing:1.6px;text-transform:uppercase;padding:6px 9px;border:1.5px solid currentColor;transform:rotate(-4deg);color:#8a6d1a;border-radius:3px;background:color-mix(in srgb,currentColor 7%,transparent)}
 .rk-st.g{color:#2e7d4f}.rk-st.a{color:#b5800f}.rk-st.x{color:#a33}
 /* approvals */
@@ -4217,7 +4253,7 @@ const LS = { get(k, d) { if (window.NIS_CLIENT && /^ng\./.test(k)) return d; try
 // --- undo / redo: every change you make (bills, receipts, TDS, POs, vendor bills, contracts, settings) can be taken back, and put back ---
 var HIST = { undo: [], redo: [], cur: null, mute: 0, gest: 0 };
 const HIST_LS = ["ng.book", "ng.pay", "ng.pos", "ng.co", "ng.contracts", "ng.clients"];
-const histPathOk = (p) => /^data\/users\/[^/]+\/([^/]+|lists\/(contracts|clients|pos|payables|expenses|claims)\/[^/]+|lists\/settings\/company)$/.test(p);
+const histPathOk = (p) => /^data\/users\/[^/]+\/([^/]+|lists\/(contracts|clients|pos|payables|expenses|claims|spends|signoffs)\/[^/]+|lists\/settings\/company)$/.test(p);
 ["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, (e) => { if (!e.target?.closest?.("#nisGate,#npw")) HIST.gest = Date.now(); }, true)); // signing in isn't a step
 function histGroup() { // changes made within a second of each other, right after a tap or key, are one step
   if (HIST.mute || window.NIS_CLIENT || window.NIS_SITE) return null;
@@ -4253,9 +4289,9 @@ function histLabel(g) { // say what the step was, in words
   const nd = docs.find((d) => d.a && !d.b); if (nd) return `New ${String(TYPES[nd.a.type]?.name || "bill").toLowerCase()} ${nd.a.no || ""}`.trim();
   const dd = docs.find((d) => d.b && !d.a); if (dd) return `Deleted ${String(TYPES[dd.b.type]?.name || "bill").toLowerCase()} ${dd.b.no || ""}`.trim();
   const cd = docs.find((d) => d.a && d.b); if (cd) return `${cd.b.status !== cd.a.status ? `${cd.a.no || "Bill"} marked ${cd.a.status}` : `Changed ${cd.a.no || "bill"}`}`;
-  const one = (re, w, f) => { const e = E.find(([p]) => re.test(p)); if (!e) return ""; const [, x] = e, v = x.a || x.b || {}; return `${!x.a ? "Deleted" : !x.b ? "New" : "Changed"} ${w} ${f(v) || ""}`.trim(); };
+  const one = (re, w, f) => { const M = E.filter(([p]) => re.test(p)), e = M.find(([, x]) => !x.a || !x.b) || M[0]; if (!e) return ""; /* a record added or deleted names the step better than one it touched */ const [, x] = e, v = x.a || x.b || {}; return `${!x.a ? "Deleted" : !x.b ? "New" : "Changed"} ${w} ${f(v) || ""}`.trim(); };
   return one(/\/payables\//, "vendor bill", (v) => [v.vendor?.name, v.no].filter(Boolean).join(" ")) || one(/\/pos\//, "PO", (v) => v.no || v.vendor?.name) || one(/\/expenses\//, "site expense", (v) => v.amount ? money(num(v.amount)) : "")
-    || one(/\/contracts\//, "contract", (v) => v.title) || one(/\/claims\//, "client claim", (v) => v.client) || (E.some(([p]) => /company$/.test(p)) ? (() => { const x = g.db[E.find(([p]) => /company$/.test(p))[0]], ch = coChanged(x).filter((k) => !HIST_QUIET.includes(k));
+    || one(/\/spends\//, "payment", (v) => [SPK[v.kind]?.n, v.to, v.amount ? money(num(v.amount)) : ""].filter(Boolean).join(" · ")) || one(/\/contracts\//, "contract", (v) => v.title) || one(/\/claims\//, "client claim", (v) => v.client) || (E.some(([p]) => /company$/.test(p)) ? (() => { const x = g.db[E.find(([p]) => /company$/.test(p))[0]], ch = coChanged(x).filter((k) => !HIST_QUIET.includes(k));
       const N = { tdsDep: (x.a?.tdsDep || []).length > (x.b?.tdsDep || []).length ? "Added a TDS deposit" : "Removed a TDS deposit", tdsV: "Changed a vendor's TDS type", sign: x.a?.sign ? "Changed the signature" : "Removed the signature", fixed: "Changed monthly fixed costs", cashNow: "Updated bank balance", cashAt: "" };
       const named = ch.map((k) => N[k]).filter((v) => v !== undefined && v !== ""); return named[0] || (ch.length ? "Changed company details" : "Company details"); })() : "")
     || (String($("#msg")?.textContent || "").trim().replace(/\.$/, "").slice(0, 80) || "Change");
@@ -4341,6 +4377,7 @@ async function connect() {
     }, () => clearTimeout(timer));
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/expenses").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); expenses = f; duesBanner(); });
     if (window.NIS_SYNC && (window.NIS_CLIENT?.app || (!window.NIS_CLIENT && isAdm()))) db.collection(base() + "/lists/signoffs").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); signoffs = f; if (window.NIS_CLIENT) portal(); else duesBanner(); });
+    if (!window.NIS_CLIENT && can("spends")) db.collection(base() + "/lists/spends").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); spends = f; duesBanner(); });
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/claims").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); claims = f; duesBanner(); });
     db.collection(base() + "/lists/pos").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pos = s.metadata?.fromCache ? { ...pos, ...fresh } : fresh; LS.set("ng.pos", pos); duesBanner(); } });
     db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
@@ -5344,7 +5381,7 @@ function navRender() {
     ${it("home", "Home")}${window.NIS_SYNC && (isAdm() || can("vbok")) ? it("appr", "Approvals", ap ? `<b class="nv-badge">${ap}</b>` : "") : ""}
     ${grp("Billing", it("bills", "Bills to clients", can("money") || isAdm() ? tag(C.O.length, C.late ? "late" : "due", C.late ? "r" : "a") : ""), it("rec", "Receipts", C.rc ? `<small>${C.rc}</small>` : ""), it("clients", "Clients"), it("stages", "Stages & contract", tag(C.R.length, "ready", "g")))}
     ${grp("Purchase", it("po", "Purchase orders", tag(C.P.length, "open")), it("vb", "Vendor bills", tag(C.V.length, C.vl ? "late" : "to pay", C.vl ? "r" : "")), it("rates", "Rate book"))}
-    ${grp("Money & reports", it("fc", "Cash forecast"), it("rep", "Monthly report"), it("ca", "GST · TDS · CA pack"))}
+    ${grp("Money & reports", it("spends", "Spend book"), it("fc", "Cash forecast"), it("rep", "Monthly report"), it("ca", "GST · TDS · CA pack"))}
     ${rec.length ? `<div class="nv-g">Recent</div>${rec.map((r) => `<button type="button" class="nv-r" data-nvr="${r.k}|${esc(r.id)}"><span>${esc(r.no)}</span><em>${esc(r.w)}</em></button>`).join("")}` : ""}
     <div class="nv-foot"><button type="button" data-nv="set">⚙ Settings</button><button type="button" data-hist="list" title="Undo history">↶ Undo</button><span id="nvSync"></span></div>`;
   $("#nvProj").onchange = (e) => setProj(e.target.value);
@@ -5353,7 +5390,7 @@ function navRender() {
 const NAV = {
   home: () => { closeDrawer(); openHome(); }, ask: () => openAsk(), bills: () => { SV.f = "all"; $("#bBook").click(); }, due: () => openDues(), rec: () => { SV.f = "receipt"; $("#bBook").click(); },
   stages: () => { closeDrawer(); $("#road").scrollIntoView({ behavior: "smooth", block: "start" }); }, po: () => openPOs(), vb: () => openPay({ proj: PROJ, paid: false }), rates: () => openRates(),
-  appr: () => (isAdm() ? openApprovals() : openDesk()), team: () => openTeam(), act: () => openActivity(), roles: () => openRoles(), clients: () => openClients(), newsheet: () => openNewSheet(),
+  appr: () => (isAdm() ? openApprovals() : openDesk()), team: () => openTeam(), act: () => openActivity(), roles: () => openRoles(), clients: () => openClients(), spends: () => openSpends(), other: () => spendForm(), newsheet: () => openNewSheet(),
   fc: () => openForecast(30), rep: () => openReport(), ca: () => openCA(), tds: () => openTDS(), set: () => openSettings(), find: () => openCmd(),
   newbill: (t) => newBill(t), in: () => openPayDesk("in"), out: () => openPayDesk("out"), addvb: () => { openPay({ proj: PROJ, paid: false }); setTimeout(() => $("#pAdd")?.click(), 30); }, newpo: () => { openPOs(); setTimeout(() => $("#poAdd")?.click(), 30); },
   saved: () => $("#bBook").click(), alerts: () => openAlerts(), co: () => $("#bCo").click(), sig: () => $("#bSig").click(), backup: () => backup()
@@ -5364,17 +5401,17 @@ const ROLE_N = { admin: "Partner", accounts: "Accounts", ca: "Chartered accounta
 const ROLE_D = { admin: "Everything, including approvals, the team and settings.", accounts: "Records money in and out, pays vendor bills, sees reports. Can't change bills.", ca: "Reads issued bills, GST, TDS and reports. Changes nothing.", billing: "Makes client bills as drafts. A partner checks and issues them. Never sees costs.", purchase: "Makes POs and enters vendor bills for approval. Never sees client prices.", pm: "Approves site expenses and vendor bills up to a limit. Sees budgets, not prices." };
 const RL = () => { try { return (window.NIS_ROLE && window.NIS_ROLE()) || { role: "admin" }; } catch { return { role: "admin" }; } };
 // each role is a set of switches (Settings → Roles); these are the recommended ones, and the server keeps the real list
-const DEF_PERMS = { accounts: ["bills.view", "bills.drafts", "receipts.view", "contracts.prices", "clients.view", "buy.view", "buy.drafts", "bank.view", "expenses.view", "claims.view", "reports", "payments.record", "vb.add", "vb.pay", "expenses.approve", "claims.handle"],
-  ca: ["bills.view", "receipts.view", "contracts.prices", "clients.view", "buy.view", "expenses.view", "claims.view", "reports"], billing: ["bills.view", "contracts.prices", "clients.view", "bills.draft"],
+const DEF_PERMS = { accounts: ["bills.view", "bills.drafts", "receipts.view", "contracts.prices", "clients.view", "buy.view", "buy.drafts", "bank.view", "expenses.view", "claims.view", "reports", "payments.record", "vb.add", "vb.pay", "expenses.approve", "claims.handle", "spends.view", "spends.add"],
+  ca: ["bills.view", "receipts.view", "contracts.prices", "clients.view", "buy.view", "expenses.view", "claims.view", "reports", "spends.view"], billing: ["bills.view", "contracts.prices", "clients.view", "bills.draft"],
   purchase: ["buy.view", "buy.drafts", "expenses.view", "po.draft", "vb.enter"], pm: ["buy.view", "buy.drafts", "contracts.budget", "expenses.view", "approve.limit"] };
-const FLAGCAP = { see: ["bills.view"], rcpt: ["receipts.view"], money: ["payments.record"], pay: ["vb.pay"], vb: ["vb.add", "vb.enter"], seePO: ["buy.view"], po: ["po.draft", "po.issue"], reports: ["reports"], ca: ["reports"], stages: ["contracts.prices"], rates: ["buy.view"], bill: ["bills.draft", "bills.issue"], issue: ["bills.issue"], poissue: ["po.issue"], expok: ["expenses.approve", "approve.limit"], vbok: ["approve.limit"], clients: ["clients.view"] };
+const FLAGCAP = { see: ["bills.view"], rcpt: ["receipts.view"], money: ["payments.record"], pay: ["vb.pay"], vb: ["vb.add", "vb.enter"], seePO: ["buy.view"], po: ["po.draft", "po.issue"], reports: ["reports"], ca: ["reports"], stages: ["contracts.prices"], rates: ["buy.view"], bill: ["bills.draft", "bills.issue"], issue: ["bills.issue"], poissue: ["po.issue"], expok: ["expenses.approve", "approve.limit"], vbok: ["approve.limit"], clients: ["clients.view"], spends: ["spends.view"], spendadd: ["spends.add"] };
 const isAdm = () => (RL().role || "admin") === "admin";
 const perms = () => RL().perms || DEF_PERMS[RL().role] || [];
 const can = (k) => { if (isAdm()) return true; if (k === "desk") return !can("reports") && !can("money"); if (k === "nayo") return !!window.NIS_AI; return (FLAGCAP[k] || []).some((f) => perms().includes(f)); };
 const meName = () => RL().name || (window.NIS_WHO && NIS_WHO()?.email) || "Partner";
 document.documentElement.dataset.role = RL().role || "admin";
 document.documentElement.dataset.caps = isAdm() ? "all" : Object.keys(FLAGCAP).filter(can).join(" ");
-const NV_CAP = { newbill: (t) => (t === "receipt" ? "money" : "bill"), in: "money", out: "pay", addvb: "vb", newpo: "po", po: "seePO", vb: "seePO", rates: "rates", fc: "reports", rep: "reports", ca: "ca", tds: "ca", stages: "stages", bills: "see", saved: "see", due: "see", rec: "rcpt", ask: "nayo", alerts: "nayo", co: "admin", sig: "admin", backup: "admin", appr: "approve", team: "admin", act: "admin", roles: "admin", clients: "clients" };
+const NV_CAP = { newbill: (t) => (t === "receipt" ? "money" : "bill"), in: "money", out: "pay", addvb: "vb", newpo: "po", po: "seePO", vb: "seePO", rates: "rates", fc: "reports", rep: "reports", ca: "ca", tds: "ca", stages: "stages", bills: "see", saved: "see", due: "see", rec: "rcpt", ask: "nayo", alerts: "nayo", co: "admin", sig: "admin", backup: "admin", appr: "approve", team: "admin", act: "admin", roles: "admin", clients: "clients", spends: "spends", other: "spendadd" };
 function navOk(a, arg) {
   if (isAdm()) return true; let c = NV_CAP[a]; if (typeof c === "function") c = c(arg); if (!c) return true;
   if (c === "admin") return false; if (c === "approve") return can("vbok"); return can(c);
@@ -5561,7 +5598,7 @@ const PERM_G = [
   ["Contracts & clients", [["contracts.prices", "See contract prices", "Rates, stage amounts, agreement"], ["contracts.budget", "See project budgets", "Without prices"], ["clients.view", "See client details", "Phone, email, GSTIN, address"]]],
   ["Purchase", [["buy.view", "See POs and vendor bills", "What you pay vendors"], ["buy.drafts", "See draft POs", "Before they're issued"], ["po.draft", "Make PO drafts", "A partner issues them"], ["po.issue", "Issue POs", "Send to vendors without a partner", "w"], ["vb.enter", "Enter vendor bills", "They wait for approval"], ["vb.add", "Add vendor bills directly", "Counted at once"], ["vb.pay", "Pay vendor bills", "Never one they entered themselves"]]],
   ["Site & approvals", [["expenses.view", "See site expense amounts", ""], ["expenses.approve", "Approve site expenses", "Any amount"], ["approve.limit", "Approve up to their limit", "Site expenses and vendor bills; the limit is set per person in Team"]]],
-  ["Money & reports", [["bank.view", "See bank account and cash", "Account number, IFSC, UPI, cash in hand"], ["reports", "Reports and CA pack", "Profit, forecast, GST and TDS"], ["claims.view", "See \"client says paid\" notes", ""], ["claims.handle", "Act on client paid notes", ""]]],
+  ["Money & reports", [["bank.view", "See bank account and cash", "Account number, IFSC, UPI, cash in hand"], ["reports", "Reports and CA pack", "Profit, forecast, GST and TDS"], ["claims.view", "See \"client says paid\" notes", ""], ["claims.handle", "Act on client paid notes", ""], ["spends.view", "See company payments", "Salaries, rent, advances, loans, drawings"], ["spends.add", "Record company payments", "In the Spend book"]]],
 ];
 const PERM_ROLES = ["accounts", "ca", "billing", "purchase", "pm"];
 async function openRoles(sel) {
@@ -5619,7 +5656,8 @@ function openClients() {
 function openNewSheet() {
   const T = (nv, ic, t, s, cls = "") => `<button type="button" class="nw-t ${cls}" data-nv="${nv}"><i>${ic}</i><b>${t}</b><em>${s}</em></button>`;
   openDrawer("Make something new", `<h5 class="nw-h">For a client</h5><div class="nw-g">${T("newbill:tax", "₹", "Tax invoice", "GST bill", "red")}${T("newbill:proforma", "P", "Proforma", "Ask for payment first")}${T("newbill:demand", "D", "Demand note", "Without GST")}${T("newbill:quote", "Q", "Quotation", "Price for a new job")}${T("newbill:receipt", "✓", "Receipt", "Money received")}${T("in", "↓", "Money in", "A client paid")}</div>
-    <h5 class="nw-h">For a vendor</h5><div class="nw-g">${T("newpo", "PO", "Purchase order", "Order before you buy")}${T("addvb", "▤", "Vendor bill", "Snap or type it")}${T("out", "↑", "Money out", "You paid a vendor")}</div>`);
+    <h5 class="nw-h">For a vendor</h5><div class="nw-g">${T("newpo", "PO", "Purchase order", "Order before you buy")}${T("addvb", "▤", "Vendor bill", "Snap or type it")}${T("out", "↑", "Money out", "You paid a vendor")}</div>
+    <h5 class="nw-h">For the company</h5><div class="nw-g">${T("other", "✦", "Other payment", "Salary, rent, advance, loan")}${T("spends", "◫", "Spend book", "Everything paid out")}</div>`);
   setTimeout(() => document.querySelectorAll("#dBody .nw-g").forEach((g) => { if (!g.children.length) { g.previousElementSibling?.remove(); g.remove(); } }), 0);
 }
 // ===== the client app: clients sign in, see their project, pay, and approve designs =====
@@ -5748,6 +5786,124 @@ function askApproval(x, pre) {
 }
 const soReplies = () => soList().filter((s) => s.reply && !s.seen);
 async function soSeen(id) { const s = signoffs[id]; if (!s) return; const v = { ...s, seen: true }; signoffs[id] = v; await db.collection(base() + "/lists/signoffs").doc(id).set(v); }
+// ===== Spend book: money Nayash pays to anyone other than a vendor =====
+let spends = {};
+const SPK = {
+  salary: { n: "Salary", i: "₹", c: "#2f6fb0", who: "Paid to", ph: "Employee name" },
+  staffadv: { n: "Staff advance", i: "⇢", c: "#b5800f", who: "Given to", ph: "Employee name", back: 1 },
+  loan: { n: "Loan given", i: "⇄", c: "#8a4fb0", who: "Given to", ph: "Person or company", back: 1 },
+  drawing: { n: "Partner drawing", i: "◎", c: "#7a1015", who: "Partner", ph: "Satish, Sanchi or Vikas", draw: 1 },
+  rent: { n: "Rent", i: "⌂", c: "#1f7a7a", who: "Paid to", ph: "Landlord" },
+  utility: { n: "Electricity & internet", i: "ϟ", c: "#5b6b2f", who: "Paid to", ph: "MSEDCL, Airtel…" },
+  travel: { n: "Travel & fuel", i: "➤", c: "#3d5a80", who: "Paid to", ph: "Petrol pump, cab, train" },
+  office: { n: "Office & pantry", i: "☕", c: "#8a6d3b", who: "Paid to", ph: "Shop or person" },
+  prof: { n: "Professional fees", i: "§", c: "#4a4e69", who: "Paid to", ph: "CA, lawyer, consultant" },
+  govt: { n: "Taxes & govt fees", i: "⚖", c: "#6b4226", who: "Paid to", ph: "GST, PMC, ROC…" },
+  marketing: { n: "Marketing", i: "✦", c: "#c9252c", who: "Paid to", ph: "Agency, Meta, print" },
+  gift: { n: "Gifts & donations", i: "❀", c: "#b0416f", who: "Given to", ph: "Person or trust" },
+  bank: { n: "Bank charges & interest", i: "%", c: "#555b6e", who: "Bank", ph: "HDFC Bank" },
+  emi: { n: "Loan EMI we pay", i: "↻", c: "#2e7d4f", who: "Paid to", ph: "Bank or lender" },
+  other: { n: "Other", i: "·", c: "#777", who: "Paid to", ph: "Who got the money" } };
+const spOut = (s) => r2(num(s.amount) - num(s.ded)); // cash that actually left
+const spBack = (s) => r2((s.back || []).reduce((a, b) => a + num(b.amt), 0));
+const spOpen = (s) => SPK[s.kind]?.back ? r2(num(s.amount) - spBack(s)) : 0;
+const spList = () => Object.values(spends).filter((s) => !s.deleted).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.at).localeCompare(String(a.at)));
+const spOwedBy = (name) => spList().filter((s) => SPK[s.kind]?.back && spOpen(s) > 0.5 && vKey(s.to) === vKey(name));
+async function saveSpend(s) { s = { ...s, at: s.at || new Date().toISOString() }; spends[s.id] = s; if (db) await db.collection(base() + "/lists/spends").doc(s.id).set(s); else LS.set("ng.spends", spends); return s; }
+async function delSpend(s) { delete spends[s.id]; if (db) await db.collection(base() + "/lists/spends").doc(s.id).delete(); else LS.set("ng.spends", spends); }
+if (!window.NIS_SYNC && !window.NIS_CLIENT) spends = LS.get("ng.spends", {});
+// --- record one ---
+function spendForm(s0 = {}) {
+  const ed = !!s0.id; let kind = s0.kind || ""; const names = (k) => [...new Set(spList().filter((s) => !k || s.kind === k).map((s) => s.to).filter(Boolean))];
+  const ym0 = (() => { const t = todayStr(); return +t.slice(8) <= 12 ? addDays(t.slice(0, 8) + "01", -1).slice(0, 7) : t.slice(0, 7); })();
+  const draw = () => {
+    const K = SPK[kind];
+    openDrawer(ed ? "Edit payment" : "Other payment", `${ed ? "" : `<div class="pd-tabs" role="tablist"><button type="button" role="tab" data-pds="in" aria-selected="false" class="in"><i>↓</i><b>Money in</b><span>From a client</span></button><button type="button" role="tab" data-pds="out" aria-selected="false" class="out"><i>↑</i><b>Vendor</b><span>Vendor or labour</span></button><button type="button" role="tab" data-pds="other" aria-selected="true" class="oth"><i>✦</i><b>Other</b><span>Salary, rent, loan…</span></button></div>`}
+      <div class="sp-kinds" role="radiogroup" aria-label="What was it for">${Object.entries(SPK).map(([k, v]) => `<button type="button" role="radio" aria-checked="${k === kind}" data-spk="${k}" style="--kc:${v.c}"><i>${v.i}</i><b>${esc(v.n)}</b>${v.back ? "<small>to get back</small>" : v.draw ? "<small>not an expense</small>" : ""}</button>`).join("")}</div>
+      ${K ? `<div class="sp-form" style="--kc:${K.c}"><div class="sp-tk"><span class="sp-st">${esc(K.n)}</span>${K.back ? `<em>Shows in "To get back" until it's returned.</em>` : K.draw ? `<em>Money a partner takes out. Kept apart from expenses.</em>` : ""}</div>
+        <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="spT">${esc(K.who)}</label><input class="inp" id="spT" list="spTl" autocomplete="off" placeholder="${esc(K.ph)}" value="${esc(s0.to || "")}"><datalist id="spTl">${names(kind).map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
+        <div class="fl"><label for="spA">${kind === "salary" ? "Salary for the month (₹)" : "Amount (₹)"}</label><input class="inp big" id="spA" inputmode="decimal" value="${esc(s0.amount || "")}"></div><div class="fl"><label for="spD">Paid on</label><input class="inp" id="spD" type="date" value="${s0.date || todayStr()}"></div>
+        ${kind === "salary" ? `<div class="fl"><label for="spMo">For the month</label><input class="inp" id="spMo" type="month" value="${s0.month || ym0}"></div>` : ""}
+        <div class="fl"><label for="spM">How</label><select class="inp" id="spM">${MODES.map((m) => `<option ${(s0.mode || "Bank transfer") === m ? "selected" : ""}>${m}</option>`).join("")}</select></div><div class="fl"><label for="spR">UTR / cheque no.</label><input class="inp" id="spR" value="${esc(s0.ref || "")}"></div>
+        ${K.back ? `<div class="fl"><label for="spBy">Expected back by <em>(optional)</em></label><input class="inp" id="spBy" type="date" value="${s0.dueBack || ""}"></div>` : ""}
+        <div class="fl"><label for="spK">Project <em>(optional)</em></label><select class="inp" id="spK"><option value="">Company / office</option>${Object.values(contracts).filter((k) => !k.archived || k.id === s0.contractId).map((k) => `<option value="${esc(k.id)}" ${s0.contractId === k.id ? "selected" : ""}>${esc(k.title)}</option>`).join("")}</select></div>
+        <div class="fl" style="grid-column:1/-1"><label for="spN">Note</label><input class="inp" id="spN" maxlength="200" value="${esc(s0.note || "")}" placeholder="${kind === "salary" ? "e.g. includes ₹2,000 overtime" : "What it was for"}"></div></div>
+        <div id="spDed"></div>
+        <div class="msg" id="spMsg"></div><div class="tf-go">${ed ? `<button type="button" class="btn quiet" id="spDel">Delete</button>` : ""}<button type="button" class="btn red" id="spGo">${ed ? "Save changes" : "Record payment"}</button></div></div>` : `<p class="sp-hint">Pick what the money was for.</p>`}`);
+    const ded = () => { const el = $("#spDed"); if (!el || kind !== "salary") return; const L = spOwedBy($("#spT").value).filter((s) => s.kind === "staffadv"), open = r2(L.reduce((a, s) => a + spOpen(s), 0));
+      if (!open && !num(s0.ded)) { el.innerHTML = ""; return; }
+      const v = s0.ded != null && ed ? num(s0.ded) : Math.min(open, num($("#spA").value) || open);
+      el.innerHTML = `<div class="sp-ded"><div><b>${esc($("#spT").value)} has ${money(open)} advance open</b><em>Take some back from this salary?</em></div><label class="fl"><span>Take back (₹)</span><input class="inp" id="spDd" inputmode="decimal" value="${v || ""}"></label><p id="spNet"></p></div>`;
+      const net = () => { const d = Math.min(num($("#spDd").value), num($("#spA").value), open + (ed ? num(s0.ded) : 0)); $("#spNet").innerHTML = `Pay now: <b>${money(r2(num($("#spA").value) - d))}</b>`; }; $("#spDd").oninput = net; net(); };
+    if (K) { $("#spT").oninput = ded; $("#spA").oninput = ded; ded(); }
+    $("#dBody").onclick = async (e) => {
+      const t = e.target.closest("[data-pds]"); if (t) return t.dataset.pds === "other" ? null : openPayDesk(t.dataset.pds);
+      const k = e.target.closest("[data-spk]"); if (k) { if (!ed || !SPK[kind]) { const keep = K ? { ...s0, to: $("#spT").value, amount: $("#spA").value, date: $("#spD").value, mode: $("#spM").value, ref: $("#spR").value, note: $("#spN").value, contractId: $("#spK").value } : s0; s0 = keep; } kind = k.dataset.spk; draw(); setTimeout(() => { $("#spT")?.scrollIntoView({ block: "center", behavior: "smooth" }); if (!("ontouchstart" in window)) $("#spT")?.focus(); }, 60); return; }
+      if (e.target.closest("#spDel")) { const b = $("#spDel"); if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; return; } await spUnlinkSalary(s0); await delSpend(s0); say("Payment deleted."); return openSpends(); }
+      if (!e.target.closest("#spGo")) return;
+      const to = $("#spT").value.trim(), a = num($("#spA").value), m = $("#spMsg");
+      if (!to) return (m.textContent = `Fill in "${K.who}".`); if (!(a > 0)) return (m.textContent = "Enter the amount.");
+      const d = $("#spDd") ? Math.max(0, Math.min(num($("#spDd").value), a)) : 0;
+      const s = { ...s0, id: s0.id || "s" + uid(), kind, to, amount: r2(a), date: $("#spD").value || todayStr(), mode: $("#spM").value, ref: $("#spR").value.trim(), note: $("#spN").value.trim(), contractId: $("#spK").value,
+        ...(kind === "salary" ? { month: $("#spMo").value, ded: r2(d) } : { ded: 0, month: "" }), ...(SPK[kind].back ? { dueBack: $("#spBy")?.value || "", back: s0.back || [] } : {}), by: s0.by || meName() };
+      $("#spGo").disabled = true;
+      try { if (kind === "salary") { await spUnlinkSalary(s0); await saveSpend(s); await spApplyDeduction(s); } else await saveSpend(s);
+        say(`${SPK[kind].n}: ${money(spOut(s))} to ${to} recorded.`); spStamp(s); openSpends(); }
+      catch (er) { m.textContent = er.message || "Couldn't save it."; $("#spGo").disabled = false; }
+    };
+  };
+  draw();
+}
+async function spApplyDeduction(s) { // salary deduction goes back to the oldest open advances
+  let left = num(s.ded); for (const a of spOwedBy(s.to).filter((x) => x.kind === "staffadv").sort((x, y) => String(x.date).localeCompare(String(y.date)))) {
+    if (left <= 0.005) break; const take = Math.min(left, spOpen(a)); left = r2(left - take);
+    await saveSpend({ ...a, back: [...(a.back || []), { id: "b" + uid(), at: new Date().toISOString(), date: s.date, amt: r2(take), how: "salary", sid: s.id }] }); }
+}
+async function spUnlinkSalary(s) { if (!s?.id) return; for (const a of spList().filter((x) => (x.back || []).some((b) => b.sid === s.id))) await saveSpend({ ...a, back: a.back.filter((b) => b.sid !== s.id) }); }
+function spStamp(s) { const K = SPK[s.kind]; if (!K) return; const el = document.createElement("div"); el.className = "sp-stamp"; el.innerHTML = `<div style="--kc:${K.c}"><i>${K.i}</i><b>${esc(K.n)}</b><span>${money(spOut(s))}</span><em>${esc(s.to)}</em></div>`; document.body.appendChild(el); setTimeout(() => el.remove(), 1300); }
+// --- money coming back ---
+function spReturn(id) {
+  const s = spends[id]; if (!s) return;
+  openDrawer("Money returned", `<div class="sp-tk" style="--kc:${SPK[s.kind].c}"><span class="sp-st">${esc(SPK[s.kind].n)}</span><em>${esc(s.to)} · given ${fmtD(s.date)} · ${money(num(s.amount))}</em></div>
+    <div class="sp-left"><span>Still to get back</span><b>${money(spOpen(s))}</b></div>
+    <div class="grid2"><div class="fl"><label for="rtA">Amount returned (₹)</label><input class="inp big" id="rtA" inputmode="decimal" value="${spOpen(s)}"></div><div class="fl"><label for="rtD">On</label><input class="inp" id="rtD" type="date" value="${todayStr()}"></div>
+    <div class="fl"><label for="rtM">How</label><select class="inp" id="rtM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="rtR">UTR / note</label><input class="inp" id="rtR"></div></div>
+    ${(s.back || []).length ? `<h5 class="nw-h">Returned so far</h5>${s.back.map((b) => `<div class="sp-bk"><span>${fmtD(b.date)} · ${b.how === "salary" ? "taken from salary" : esc(b.how || "")}</span><b>${money(num(b.amt))}</b>${b.how !== "salary" ? `<button type="button" class="lnk" data-bkx="${esc(b.id)}">Remove</button>` : ""}</div>`).join("")}` : ""}
+    <div class="msg" id="rtMsg"></div><div class="tf-go"><button type="button" class="btn" id="rtBack">Back</button><button type="button" class="btn red" id="rtGo">Record it</button></div>`);
+  $("#rtBack").onclick = () => openSpends();
+  $("#dBody").onclick = async (e) => { const x = e.target.closest("[data-bkx]"); if (x) { await saveSpend({ ...s, back: s.back.filter((b) => b.id !== x.dataset.bkx) }); return spReturn(id); } };
+  $("#rtGo").onclick = async () => { const a = num($("#rtA").value); if (!(a > 0)) return ($("#rtMsg").textContent = "Enter the amount returned."); if (a > spOpen(s) + 0.009) return ($("#rtMsg").textContent = `Only ${money(spOpen(s))} is still out.`);
+    await saveSpend({ ...s, back: [...(s.back || []), { id: "b" + uid(), at: new Date().toISOString(), date: $("#rtD").value || todayStr(), amt: r2(a), how: $("#rtM").value, ref: $("#rtR").value.trim() }] }); say(`${money(a)} back from ${s.to}.`); openSpends(); };
+}
+// --- the book ---
+function openSpends(ym) {
+  const t = todayStr(); ym = ym || openSpends.ym || t.slice(0, 7); openSpends.ym = ym;
+  const months = [0, 1, 2, 3, 4, 5].map((i) => { const d = new Date(t.slice(0, 7) + "-15T12:00:00"); d.setMonth(d.getMonth() - i); return d.toISOString().slice(0, 7); });
+  const M = spList().filter((s) => String(s.date).slice(0, 7) === ym), exp = M.filter((s) => !SPK[s.kind]?.back && !SPK[s.kind]?.draw), dr = M.filter((s) => SPK[s.kind]?.draw), gv = M.filter((s) => SPK[s.kind]?.back);
+  const tot = (L) => r2(L.reduce((a, s) => a + spOut(s), 0)), byK = {}; exp.forEach((s) => (byK[s.kind] = (byK[s.kind] || 0) + spOut(s)));
+  const ks = Object.entries(byK).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...ks.map((x) => x[1]));
+  const sal = {}; M.filter((s) => s.kind === "salary").forEach((s) => (sal[s.to] = (sal[s.to] || 0) + num(s.amount)));
+  const open = spList().filter((s) => spOpen(s) > 0.5), openT = r2(open.reduce((a, s) => a + spOpen(s), 0));
+  const mo = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+  let day = "";
+  openDrawer("Spend book", `<div class="sp-hero"><div><span>Paid out by Nayash, other than vendors · ${esc(mo(ym))}</span><b>${money(tot(exp))}</b><em>company spends${tot(dr) ? ` · partner drawings ${money(tot(dr))}` : ""}${tot(gv) ? ` · given to get back ${money(tot(gv))}` : ""}</em></div>${can("spendadd") ? `<button type="button" class="btn red" id="spNew">+ Record</button>` : ""}</div>
+    <div class="seg sp-mo" role="radiogroup">${months.map((m) => `<button type="button" data-spm="${m}" aria-pressed="${m === ym}">${esc(mo(m))}</button>`).join("")}</div>
+    ${ks.length ? `<section class="sp-bars">${ks.map(([k, v]) => `<div class="sp-bar" style="--kc:${SPK[k].c}"><i>${SPK[k].i}</i><span>${esc(SPK[k].n)}</span><div><s style="width:${Math.max(3, Math.round(v / mx * 100))}%"></s></div><b>${money(r2(v))}</b></div>`).join("")}</section>` : ""}
+    ${open.length ? `<section class="sp-sec"><h4>To get back <em>${money(openT)}</em></h4><div class="sp-owe">${open.map((s) => { const p = Math.round(spBack(s) / num(s.amount) * 100), late = s.dueBack && s.dueBack < t; return `<article class="sp-oc ${late ? "late" : ""}" style="--kc:${SPK[s.kind].c}"><div class="sp-oh"><span class="sp-st">${esc(SPK[s.kind].n)}</span>${late ? stampSm("Overdue", "x") : s.dueBack ? `<small>back by ${fmtD(s.dueBack)}</small>` : ""}</div><b>${esc(s.to)}</b><div class="sp-pg"><s style="width:${p}%"></s></div><em>${money(spBack(s))} of ${money(num(s.amount))} returned · <b>${money(spOpen(s))} left</b></em>
+      ${can("spendadd") ? `<div class="sp-oa"><button type="button" class="btn" data-spret="${esc(s.id)}">Money returned</button>${s.toPhone ? "" : ""}</div>` : ""}</article>`; }).join("")}</div></section>` : ""}
+    ${Object.keys(sal).length ? `<section class="sp-sec"><h4>Salaries paid this month</h4><div class="sp-sal">${Object.entries(sal).map(([n, v]) => `<div><span class="cl-av sm">${esc(initials(n))}</span><b>${esc(n)}</b><em>${money(r2(v))}</em></div>`).join("")}</div></section>` : ""}
+    <section class="sp-sec"><h4>Every payment</h4>${M.length ? M.map((s) => { const d = String(s.date).slice(0, 10), h = d !== day ? `<h5 class="ac-d">${d === t ? "Today" : fmtD(d)}</h5>` : ""; day = d; const K = SPK[s.kind] || SPK.other;
+      return `${h}<button type="button" class="sp-row" data-spe="${esc(s.id)}" style="--kc:${K.c}"><i>${K.i}</i><span><b>${esc(s.to)}</b><em>${esc(K.n)}${s.kind === "salary" && s.month ? " · " + esc(mo(s.month)) : ""}${s.contractId ? " · " + esc(projName(s.contractId)) : ""} · ${esc(s.mode || "")}${s.note ? " · " + esc(s.note) : ""}</em></span><strong>${money(spOut(s))}${num(s.ded) ? `<small>${money(num(s.ded))} advance taken back</small>` : ""}</strong></button>`; }).join("") : `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>Nothing recorded for ${esc(mo(ym))}. Salaries, rent, staff advances, loans, drawings and office costs go here.</div></div>`}</section>`);
+  $("#dBody").scrollTop = 0;
+  $("#dBody").onclick = (e) => { let x;
+    if ((x = e.target.closest("[data-spm]"))) return openSpends(x.dataset.spm);
+    if (e.target.closest("#spNew")) return spendForm();
+    if ((x = e.target.closest("[data-spret]"))) return spReturn(x.dataset.spret);
+    if ((x = e.target.closest("[data-spe]")) && can("spendadd")) return spendForm(spends[x.dataset.spe]); };
+}
+// for the bank balance, the monthly report and the CA pack
+const spInRange = (from, to) => spList().filter((s) => s.date >= from && s.date <= to);
+const spBacksIn = (from, to) => spList().flatMap((s) => (s.back || []).filter((b) => b.how !== "salary" && b.date >= from && b.date <= to).map((b) => ({ s, b })));
 function openSettings() {
   openDrawer("Settings", `<div class="set-g">
     <button type="button" class="set-i" data-nv="co"><i>🏢</i><span><b>Company details</b><em>GSTIN, address, bank and UPI print on every bill</em></span></button>
@@ -5844,7 +6000,7 @@ function trail() {
 }
 
 (() => { const l = $("#nwmL"); if (!l) return;
-  l.innerHTML = [["tax", "Tax invoice"], ["proforma", "Proforma"], ["demand", "Demand note"], ["quote", "Quotation"], ["receipt", "Receipt"]].map(([t, n]) => `<button type="button" data-nv="newbill:${t}">${n}</button>`).join("") + `<hr><button type="button" data-nv="in">Money in · client paid</button><button type="button" data-nv="out">Money out · paid a vendor</button><button type="button" data-nv="addvb">Vendor bill</button><button type="button" data-nv="newpo">Purchase order</button>`;
+  l.innerHTML = [["tax", "Tax invoice"], ["proforma", "Proforma"], ["demand", "Demand note"], ["quote", "Quotation"], ["receipt", "Receipt"]].map(([t, n]) => `<button type="button" data-nv="newbill:${t}">${n}</button>`).join("") + `<hr><button type="button" data-nv="in">Money in · client paid</button><button type="button" data-nv="out">Money out · paid a vendor</button><button type="button" data-nv="other">Other payment · salary, rent, loan</button><button type="button" data-nv="addvb">Vendor bill</button><button type="button" data-nv="newpo">Purchase order</button>`;
   $("#bNewM").onclick = (e) => { e.stopPropagation(); l.hidden = !l.hidden; };
   document.addEventListener("click", (e) => { if (!e.target.closest(".nwm")) l.hidden = true; else if (e.target.closest("[data-nv]")) l.hidden = true; });
   const sg = $("#sigOnBox"), card = $(".side>.card"); if (sg && card) card.insertBefore(sg, $("#bWa"));
@@ -5924,7 +6080,7 @@ async function openDues() {
 const BUD_CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Other"];
 const BUD_SPLIT_TURNKEY = { "Material": 45, "Contractor / labour": 30, "Furniture & fittings": 15, "Transport": 3, "Site expenses": 5, "Other": 2 };
 const BUD_SPLIT_DESIGN = { "Consultant": 55, "Site expenses": 20, "Transport": 15, "Other": 10 };
-const CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Office", "Other"];
+const CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Software & IT", "Transport", "Site expenses", "Office", "Other"];
 const MODES = ["Bank transfer", "UPI", "Cheque", "Cash"];
 const paidOf = (v) => (v.pays || []).reduce((a, x) => a + num(x.amt) + num(x.tds), 0); // TDS taken also settles the bill
 const ADJ = "Advance adjusted";
@@ -6212,9 +6368,10 @@ function vendorStmt(name, scope = "fy") {
 
 // ======================= PAYMENT DESK: record money in or out from one place =======================
 function openPayDesk(side = "in", f = {}) {
+  if (side === "other") return spendForm();
   const O = owed(), toCol = r2(O.reduce((a, o) => a + o.amt, 0));
   const vend = {}; [...Object.values(pay), ...Object.values(pos)].forEach((x) => x.vendor?.name && (vend[vKey(x.vendor.name)] = x.vendor));
-  const tabs = `<div class="pd-tabs" role="tablist"><button type="button" role="tab" data-pds="in" aria-selected="${side === "in"}" class="in"><i>↓</i><b>Money in</b><span>From a client</span></button><button type="button" role="tab" data-pds="out" aria-selected="${side === "out"}" class="out"><i>↑</i><b>Money out</b><span>Vendor or labour</span></button></div>`;
+  const tabs = `<div class="pd-tabs" role="tablist"><button type="button" role="tab" data-pds="in" aria-selected="${side === "in"}" class="in"><i>↓</i><b>Money in</b><span>From a client</span></button><button type="button" role="tab" data-pds="out" aria-selected="${side === "out"}" class="out"><i>↑</i><b>Vendor</b><span>Vendor or labour</span></button>${can("spendadd") ? `<button type="button" role="tab" data-pds="other" aria-selected="false" class="oth"><i>✦</i><b>Other</b><span>Salary, rent, loan…</span></button>` : ""}</div>`;
   if (side === "in") {
     const by = {}; O.forEach((o) => (by[o.b.client.name || "Client"] = by[o.b.client.name || "Client"] || []).push(o));
     openDrawer("Record a payment", `${tabs}
@@ -6407,10 +6564,11 @@ const ymLabel = (ym) => new Date(ym + "-15T12:00:00").toLocaleDateString("en-IN"
 function reportData(ym) {
   const inM = (d) => String(d || "").slice(0, 7) === ym, end = (() => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })();
   const R = Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled" && inM(r.paidOn || r.date));
-  const moneyIn = r2(R.reduce((a, r) => a + calc(r).total, 0));
+  const moneyIn0 = r2(R.reduce((a, r) => a + calc(r).total, 0));
   let vOut = 0; const outRows = []; vBills().forEach((v) => (v.pays || []).forEach((x) => { if (x.mode !== ADJ && inM(x.date)) { vOut += num(x.amt); outRows.push({ v, x }); } }));
   const adv = advances().filter((a) => inM(a.date)), advOut = adv.reduce((a, x) => a + num(x.amount), 0), tdsDepM = (co.tdsDep || []).filter((d) => inM(d.date)).reduce((a, d) => a + num(d.amt), 0);
-  const moneyOut = r2(vOut + advOut + tdsDepM);
+  const SP = spList().filter((x) => inM(x.date)), spOutM = r2(SP.reduce((a, x) => a + spOut(x), 0)), spBackM = r2(spList().reduce((a, x) => a + (x.back || []).filter((b) => b.how !== "salary" && inM(b.date)).reduce((q, b) => q + num(b.amt), 0), 0));
+  const moneyOut = r2(vOut + advOut + tdsDepM + spOutM);
   const raised = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && !["draft", "cancelled"].includes(b.status) && inM(b.date) && !(b.type !== "tax" && b.fromDoc && book[b.fromDoc]?.status && book[b.fromDoc].status !== "draft" && inM(book[b.fromDoc].date)));
   const billed = r2(raised.reduce((a, b) => a + calc(b).total, 0));
   const taxM = Object.values(book).filter((b) => b.type === "tax" && !["draft", "cancelled"].includes(b.status) && inM(b.date)), gstOut = r2(taxM.reduce((a, b) => a + calc(b).gst, 0));
@@ -6424,20 +6582,22 @@ function reportData(ym) {
     const tot = projHealth(k, insights()).total; return { k, rz: r2(rz), inK: r2(inK), spent: r2(spent), pct: tot ? Math.round(P.recd / tot * 100) : 0, margin: P.hasBud ? P.projPct : P.rev ? Math.round(P.margin / P.rev * 100) : null }; })
     .filter((p) => p.rz || p.inK || p.spent || p.pct < 100);
   const nextM = addDays(end, 1).slice(0, 7), comingIn = r2(O.filter((o) => String(o.b.due || "").slice(0, 7) <= nextM).reduce((a, o) => a + o.amt, 0)), ready = readyToBill();
-  return { ym, end, moneyIn, moneyOut, vOut: r2(vOut), advOut: r2(advOut), tdsDepM: r2(tdsDepM), net: r2(moneyIn - moneyOut), billed, nBills: raised.length, gstOut, itc, gstNet: r2(gstOut - itc), tdsTaken, tdsByCl, due, late, payNow, projects, R, outRows, comingIn, ready, nextM };
+  const moneyIn = r2(moneyIn0 + spBackM);
+  return { ym, end, moneyIn, moneyOut, SP, spOutM, spBackM, vOut: r2(vOut), advOut: r2(advOut), tdsDepM: r2(tdsDepM), net: r2(moneyIn - moneyOut), billed, nBills: raised.length, gstOut, itc, gstNet: r2(gstOut - itc), tdsTaken, tdsByCl, due, late, payNow, projects, R, outRows, comingIn, ready, nextM };
 }
 function reportPaper(ym) {
   const D = reportData(ym), bar = (v, m) => `<i style="width:${m ? Math.max(2, Math.round(v / m * 100)) : 0}%"></i>`, mx = Math.max(D.moneyIn, D.moneyOut, 1);
   const top = [...D.R.map((r) => ({ t: `${r.client?.name || "Client"} · ${r.paidRef || r.no}`, a: calc(r).total, d: r.paidOn || r.date, inn: 1 })), ...D.outRows.map(({ v, x }) => ({ t: `${v.vendor.name} · ${v.no || ""}`, a: num(x.amt), d: x.date }))].sort((a, b) => b.a - a.a).slice(0, 6);
   return { D, html: `<div class="po-paper rp-paper">${wmHtml()}<header class="rp-h"><img src="${window.IMG?.logo || (typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png")}" alt="Nayash Group"><div><span>Monthly report</span><h1>${esc(ymLabel(ym))}</h1><em>For the partners of ${esc(co.name)}</em></div></header>
-    <section class="rp-flow"><div class="in"><span>Money in</span><b>${inr(D.moneyIn, 0)}</b><div class="rp-bar">${bar(D.moneyIn, mx)}</div><em>${D.R.length} receipt${D.R.length === 1 ? "" : "s"}</em></div>
-      <div class="out"><span>Money out</span><b>${inr(D.moneyOut, 0)}</b><div class="rp-bar">${bar(D.moneyOut, mx)}</div><em>Vendors ${inr(D.vOut, 0)}${D.advOut ? ` · advances ${inr(D.advOut, 0)}` : ""}${D.tdsDepM ? ` · TDS ${inr(D.tdsDepM, 0)}` : ""}</em></div>
+    <section class="rp-flow"><div class="in"><span>Money in</span><b>${inr(D.moneyIn, 0)}</b><div class="rp-bar">${bar(D.moneyIn, mx)}</div><em>${D.R.length} receipt${D.R.length === 1 ? "" : "s"}${D.spBackM ? ` · ${inr(D.spBackM, 0)} returned advances` : ""}</em></div>
+      <div class="out"><span>Money out</span><b>${inr(D.moneyOut, 0)}</b><div class="rp-bar">${bar(D.moneyOut, mx)}</div><em>Vendors ${inr(D.vOut, 0)}${D.advOut ? ` · advances ${inr(D.advOut, 0)}` : ""}${D.tdsDepM ? ` · TDS ${inr(D.tdsDepM, 0)}` : ""}${D.spOutM ? ` · company ${inr(D.spOutM, 0)}` : ""}</em></div>
       <div class="net ${D.net < 0 ? "neg" : ""}"><span>Net cash</span><b>${D.net < 0 ? "−" : "+"}${inr(Math.abs(D.net), 0)}</b><em>${D.net >= 0 ? "More came in than went out" : "More went out than came in"}</em></div></section>
     <section class="rp-3"><div><span>Billed this month</span><b>${inr(D.billed, 0)}</b><em>${D.nBills} bill${D.nBills === 1 ? "" : "s"} sent</em></div><div><span>Still to collect</span><b>${inr(D.due, 0)}</b><em>${D.late ? `${inr(D.late, 0)} is late` : "none late"}</em></div><div><span>Vendor bills to pay</span><b>${inr(D.payNow, 0)}</b><em>as of today</em></div></section>
     <h2>Projects</h2><table class="rp-t"><thead><tr><th>Project</th><th>Billed</th><th>Received</th><th>Spent</th><th>Collected</th><th>Margin</th></tr></thead><tbody>
       ${D.projects.map((p) => `<tr><td><b>${esc(p.k.title)}</b><small>${esc(p.k.client?.name || "")}</small></td><td>${p.rz ? inr(p.rz, 0) : "—"}</td><td>${p.inK ? inr(p.inK, 0) : "—"}</td><td>${p.spent ? inr(p.spent, 0) : "—"}</td><td><div class="rp-pc"><i style="width:${Math.min(100, p.pct)}%"></i></div>${p.pct}%</td><td>${p.margin == null ? "—" : p.margin + "%"}</td></tr>`).join("") || `<tr><td colspan="6">No project activity this month</td></tr>`}</tbody></table>
     <div class="rp-2"><section><h2>Tax</h2><div class="rp-kv"><span>GST on bills (output)</span><b>${inr(D.gstOut, 2)}</b></div><div class="rp-kv"><span>GST on vendor bills (input credit)</span><b>${inr(D.itc, 2)}</b></div><div class="rp-kv t"><span>GST to pay, before your CA's checks</span><b>${inr(Math.max(0, D.gstNet), 2)}</b></div><div class="rp-kv"><span>TDS taken from vendors</span><b>${inr(D.tdsTaken, 2)}</b></div>${D.tdsByCl ? `<div class="rp-kv"><span>TDS cut by clients (claim in your tax)</span><b>${inr(D.tdsByCl, 2)}</b></div>` : ""}</section>
       <section><h2>Biggest movements</h2>${top.length ? top.map((m) => `<div class="rp-kv"><span>${fmtD(m.d)} · ${esc(m.t)}</span><b class="${m.inn ? "g" : ""}">${m.inn ? "+" : "−"}${inr(m.a, 0)}</b></div>`).join("") : `<p class="rp-n">No money moved this month.</p>`}</section></div>
+    ${D.SP.length ? (() => { const g = {}; D.SP.forEach((x) => (g[x.kind] = (g[x.kind] || 0) + spOut(x))); return `<section><h2>Company spends</h2>${Object.entries(g).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="rp-kv ${SPK[k]?.draw ? "t" : ""}"><span>${esc(SPK[k]?.n || k)}${SPK[k]?.draw ? " (not an expense)" : SPK[k]?.back ? " (to get back)" : ""}</span><b>${inr(v, 0)}</b></div>`).join("")}</section>`; })() : ""}
     <section class="rp-nx"><h2>Next month</h2><div class="rp-3"><div><span>Due to come in by ${esc(new Date(D.nextM + "-15T12:00:00").toLocaleDateString("en-IN", { month: "short" }))} end</span><b>${inr(D.comingIn, 0)}</b></div><div><span>Stages ready to bill</span><b>${D.ready.length ? inr(D.ready.reduce((a, r) => a + r.x.amt, 0), 0) : "—"}</b><em>${D.ready.map((r) => esc(r.k.title)).slice(0, 2).join(", ")}</em></div><div><span>To pay vendors</span><b>${inr(D.payNow, 0)}</b></div></div></section>
     <footer class="rp-f">Prepared by Nayash Invoice Studio on ${fmtD(todayStr())}. Money in and out are what was recorded in the app; GST figures are a guide for your CA, not a filing.</footer></div>` };
 }
@@ -6463,7 +6623,8 @@ function cashMoves() {
   const inn = Object.values(book).filter((r) => r.type === "receipt" && r.status !== "cancelled" && after(r.paidOn || r.date, r.savedAt)).reduce((a, r) => a + calc(r).total, 0);
   let out = 0; vBills().forEach((v) => (v.pays || []).forEach((x) => { if (x.mode !== ADJ && after(x.date, x.at)) out += num(x.amt); }));
   advances().forEach((a) => { if (after(a.date, a.at)) out += num(a.amount); }); (co.tdsDep || []).forEach((d) => { if (after(d.date, d.at)) out += num(d.amt); });
-  return { inn: r2(inn), out: r2(out), at };
+  let inn2 = 0; spList().forEach((s) => { if (after(s.date, s.at)) out += spOut(s); (s.back || []).forEach((b) => { if (b.how !== "salary" && after(b.date, b.at)) inn2 += num(b.amt); }); });
+  return { inn: r2(inn + inn2), out: r2(out), at };
 }
 const cashToday = () => { if (co.cashNow === "" || co.cashNow == null) return null; const m = cashMoves(); return r2(num(co.cashNow) + m.inn - m.out); };
 function profitOf(k) {
@@ -7085,7 +7246,7 @@ function caPack(m) {
   const TR = Object.values(book).filter((r) => r.type === "receipt" && num(r.tdsCut) > 0 && inP(r.paidOn || r.date));
   const SE = vBills().filter((v) => v.site && inP(v.date));
   const VT = vBills().flatMap((v) => (v.pays || []).filter((x) => inP(x.date) && num(x.tds) > 0).map((x) => ({ v, x }))).sort((a, b) => a.x.date.localeCompare(b.x.date)), DP = (co.tdsDep || []).filter((d) => inP(d.date));
-  const OW = owed(), TP = toPay();
+  const OW = owed(), TP = toPay(), SPm = spInRange(m.from, m.to).sort((a, b) => String(a.date).localeCompare(String(b.date))), SB = spBacksIn(m.from, m.to), SO = spList().filter((x) => SPK[x.kind]?.back && (spOpen(x) > 0.5 || (x.back || []).some((b) => inP(b.date)) || inP(x.date)));
   const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
   sheets[0].rows.unshift(["Nayash Group: monthly pack for the CA", m.label], ["Made on", fmtD(todayStr())], []);
   sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum([...TD.map((b) => calc(b).tds), ...TR.map((r) => num(r.tdsCut))])], ["TDS deducted from vendors", sum(VT.map((o) => num(o.x.tds)))], ["TDS deposited", sum(DP.map((d) => num(d.amt)))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
@@ -7095,9 +7256,11 @@ function caPack(m) {
     { name: "TDS from vendors", w: [14, 26, 14, 26, 14, 16, 14, 8, 14], rows: [["Date", "Vendor", "PAN", "Type", "Bill no.", "Paid to vendor", "TDS base", "Rate %", "TDS"], ...VT.map(({ v, x }) => [fmtD(x.date), v.vendor.name, tdsOf(v.vendor.name)?.pan || "NO PAN", TDS_K[x.tdsKind]?.label || "", v.no || "", num(x.amt), num(x.tdsBase), num(x.tdsRate), num(x.tds)]), [], ["TDS deposits"], ["Date", "For month", "Challan / CIN", "Amount"], ...DP.map((d) => [fmtD(d.date), d.month, d.ref || "", num(d.amt)])] },
     { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14, 22], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted", "Challan / Form 16A"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds, ""]), ...TR.map((r) => { const b = book[r.forDoc] || r; return [b.no || r.ref || "", fmtD(r.paidOn || r.date), b.client.name || "", b.client.gstin || "", calc(b).total || "", num(r.tdsCut), r.tdsRef || ""]; })] },
     { name: "Site expenses", w: [14, 18, 26, 20, 24, 10, 14, 40], rows: [["Date", "Logged by", "Project", "Category", "Paid to", "Mode", "Amount", "Note"], ...SE.map((v) => [fmtD(v.date), v.site.by, projName(v.contractId), v.cat, v.vendor.name, v.pays?.[0]?.mode || "Cash", num(v.amount), v.note || ""])] },
+    { name: "Other payments", w: [14, 22, 26, 12, 24, 14, 18, 14, 14, 14, 30], rows: [["Date", "Kind", "Paid to", "Salary month", "Project", "Mode", "UTR / ref", "Amount", "Advance taken back", "Cash paid", "Note"], ...SPm.map((x) => [fmtD(x.date), SPK[x.kind]?.n || x.kind, x.to, x.month || "", x.contractId ? projName(x.contractId) : "Company", x.mode || "", x.ref || "", num(x.amount), num(x.ded), spOut(x), x.note || ""]), ...SB.map(({ s: x, b }) => [fmtD(b.date), "Returned: " + (SPK[x.kind]?.n || ""), x.to, "", "", b.how || "", b.ref || "", -num(b.amt), "", -num(b.amt), "money back"])] },
+    { name: "Advances and loans", w: [22, 26, 14, 14, 14, 14, 14], rows: [["Kind", "Person", "Given on", "Given", "Returned", "Still out", "Back by"], ...SO.map((x) => [SPK[x.kind].n, x.to, fmtD(x.date), num(x.amount), spBack(x), spOpen(x), x.dueBack ? fmtD(x.dueBack) : ""])] },
     { name: "To collect (today)", w: [20, 14, 14, 26, 26, 14, 10], rows: [["Bill", "Date", "Due", "Client", "Project", "Amount due", "Days late"], ...OW.map((o) => [o.b.no, fmtD(o.b.date), o.b.due ? fmtD(o.b.due) : "", o.b.client.name || "", o.b.project || "", r2(o.amt), Math.max(0, o.days)])] },
     { name: "To pay (today)", w: [26, 16, 14, 14, 24, 14, 10], rows: [["Vendor", "Bill no.", "Date", "Due", "Project", "Balance", "Days late"], ...TP.map((o) => [o.v.vendor.name, o.v.no || "", fmtD(o.v.date), o.v.due ? fmtD(o.v.due) : "", projName(o.v.contractId), o.bal, Math.max(0, o.days)])] });
-  return { blob: xlsx(sheets), n: G.count + R.length + VP.length + AD.length + SE.length, R, VP, TD, SE };
+  return { blob: xlsx(sheets), n: G.count + R.length + VP.length + AD.length + SE.length + SPm.length, R, VP, TD, SE };
 }
 function openCA(pick) {
   const M = monthsBack(6), cur = todayStr().slice(0, 7), def = pick || M.find((m) => m.ym < cur)?.ym || M[0].ym, ca = co.ca || {}, sent = co.caSent || {};
@@ -7765,7 +7928,7 @@ html.home-lock,html.home-lock body{overflow:hidden}
 .pd-strip button+button{box-shadow:inset 0 -3px 0 #b8893b}
 .pd-strip i{font-style:normal;flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1.5px dashed #e8b4b6;color:#e8b4b6;font-size:17px;font-weight:700}.pd-strip button+button i{border-color:#e3b97a;color:#e3b97a}
 .pd-strip span{min-width:0}.pd-strip b{display:block;font-size:14px}.pd-strip em{display:block;font-style:normal;font-size:11px;color:#cfc6be}
-.pd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 14px;border:1px solid var(--char)}
+.pd-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;margin:0 0 14px;border:1px solid var(--char)}
 .pd-tabs button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px;border:0;background:var(--chip);color:var(--ink);font:inherit;cursor:pointer;text-align:left;min-width:0}
 .pd-tabs i{font-style:normal;grid-row:span 2;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:1.5px dashed currentColor;font-weight:700}
 .pd-tabs b{font-size:14px}.pd-tabs span{font-size:11px;color:#8a7f75;min-width:0}
