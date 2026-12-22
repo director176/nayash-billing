@@ -11,7 +11,7 @@
   const fwdNow = () => { let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem(K.pend) || "{}")).length; } catch {} if (FWD && !n) { location.replace(FWD + location.search + location.hash); return true; } return false; };
   if (fwdNow()) { window.claude = { use: () => new Promise(() => {}) }; return; }
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   let sb = null;
   try { sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "nis-auth" } }); } catch (e) { console.error(e); }
 
@@ -37,12 +37,18 @@
   const emit = (path) => { for (const s of subs) try { if (s.kind === "doc" ? s.key === path : inColl(path, s.key)) s.cb(s.kind === "doc" ? mk(path) : collSnap(s.key)); } catch (e) { console.error(e); } };
   const emitAll = () => { for (const s of subs) try { s.cb(s.kind === "doc" ? mk(s.key) : collSnap(s.key)); } catch (e) { console.error(e); } };
 
+  // two devices gave out the same number while offline: the one that syncs second takes the next free number
+  async function renumber(path, data) {
+    const po = !data.doc, d = data.doc || data, from = String(d.no || ""), m = /^(.*?)(\d+)$/.exec(from); await pull();
+    let max = 0; for (const [p, v] of Object.entries(cache)) { const o = v && (v.doc || v); if (p === path || !o || !o.no || !!v.doc !== !po || (!po && o.type !== d.type) || (po && !/\/lists\/pos\//.test(p))) continue; const x = String(o.no); if (m && x.startsWith(m[1]) && /^\d+$/.test(x.slice(m[1].length))) max = Math.max(max, +x.slice(m[1].length)); }
+    const to = m ? m[1] + String(Math.max(max, +m[2]) + 1).padStart(m[2].length, "0") : from + "/2", nd = JSON.parse(JSON.stringify(data)); (nd.doc || nd).no = to;
+    cache[path] = nd; pending[path] = nd; saveCache(); savePend(); emit(path); return { id: path.split("/").pop(), from, to, po }; }
   let flushing = null, refused = false;
   function flush() {
     if (flushing) return flushing;
     flushing = (async () => {
       if (!sb || !WHO || navigator.onLine === false) { status("offline"); return; }
-      const tried = new Map();
+      const tried = new Map(), moved = new Map(); let turns = 0;
       for (;;) { // keep going until the queue is empty: changes made while a sync runs go up in the same run
         const path = Object.keys(pending).find((k) => tried.get(k) !== pending[k]); if (path === undefined) break;
         const data = pending[path]; tried.set(path, data);
@@ -51,20 +57,26 @@
           : await sb.from("nis_docs").upsert({ path, data, updated_at: new Date().toISOString() }))
           : data === null ? await sb.rpc("nis_del", { p: path }) : await sb.rpc("nis_put", { p: path, d: data });
         if (error) {
-          if (!ADM() && error.code === "P0001") { // the server refused it for this role: drop it, put the server's copy back, tell the person
+          if (error.code === "23505" && /_uq/.test(error.message || "") && pending[path] === data && turns++ < 40) { const r = await renumber(path, data), was = moved.get(path); moved.set(path, was ? { ...r, from: was.from } : r); continue; }
+          if (error.code === "P0001") { // the server refused it (role, closed year, a bill that went out): drop it, put the server's copy back, tell the person
             delete pending[path]; savePend(); refused = true; dispatchEvent(new CustomEvent("nis-denied", { detail: error.message })); continue; }
           if (/not on the team/i.test(error.message || "")) return lockOut();
-          status("offline"); console.warn(error); return; }
+          console.warn(error); if (/^(22|23|42)/.test(error.code || "")) continue; // this one record is stuck: the others still go up
+          status("offline"); return; }
         if (pending[path] === data) { delete pending[path]; savePend(); }
+        if (moved.has(path)) { dispatchEvent(new CustomEvent("nis-renumbered", { detail: moved.get(path) })); moved.delete(path); }
       }
-      status("live"); fwdNow(); if (refused) { refused = false; pull().catch(() => {}); }
+      status(Object.keys(pending).length ? "offline" : "live"); fwdNow(); if (refused) { refused = false; pull().catch(() => {}); }
     })().finally(() => { flushing = null; });
     return flushing;
   }
   function put(path, data) {
     if (data === null) delete cache[path]; else cache[path] = data;
     saveCache(); emit(path);
-    pending[path] = data; savePend(); status(navigator.onLine === false ? "offline" : "syncing");
+    pending[path] = data;
+    if (!savePend()) { try { localStorage.removeItem(K.cache); } catch {} // unsent work matters more than the offline copy, which comes back by itself
+      if (!savePend()) dispatchEvent(new CustomEvent("nis-denied", { detail: "This phone's storage is full. Keep the app open and online until it says Synced." })); }
+    status(navigator.onLine === false ? "offline" : "syncing");
     flush();
     return Promise.resolve(); // kept on the device either way; the queue syncs it
   }
@@ -231,7 +243,7 @@
     sessionStorage.removeItem("nis-swap");
     if (!ADM()) { // only what this role may use
       if (ROLE.role !== "accounts") { delete window.NIS_AI; delete window.NIS_PUSH; }
-      delete window.NIS_LINKS; delete window.NIS_SITES; }
+      delete window.NIS_BACKUP; delete window.NIS_LINKS; delete window.NIS_SITES; }
     document.getElementById("nisGate")?.remove(); ok(true); sync();
     setTimeout(() => dispatchEvent(new CustomEvent("nis-signed-in")), 0); // the app asks a first-time person to choose their password
   }
@@ -283,6 +295,13 @@
   const teamCall = async (body) => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
     const res = await fetch(CFG.url + "/functions/v1/nis-team", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't reach the team service."); return j; };
+  window.NIS_BACKUP = { // nightly copies (kept by the server) and a full copy for the partners
+    now: () => cache,
+    list: async () => { const { data, error } = await sb.from("nis_backups").select("day,at,docs").order("day", { ascending: false }); if (error) throw error; return data || []; },
+    get: async (day) => { const { data, error } = await sb.from("nis_backups").select("data").eq("day", day).single(); if (error) throw error; return data.data; },
+    full: async () => { await flush(); await pull(); const photos = {}; for (let from = 0; ; from += 20) { const { data, error } = await sb.from("nis_photos").select("id,data").order("id").range(from, from + 19); if (error) throw error; data.forEach((r) => (photos[r.id] = r.data)); if (data.length < 20) break; }
+      return { app: "nayash-invoice-studio", v: 2, at: new Date().toISOString(), docs: cache, photos }; },
+  };
   window.NIS_PERMS = {
     all: async () => { const { data, error } = await sb.from("nis_roles").select("role,perms,updated_at,updated_by"); if (error) throw error; return data || []; },
     set: async (role, perms) => { const { error } = await sb.rpc("nis_set_perms", { r: role, p: perms }); if (error) throw new Error(error.message); },

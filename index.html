@@ -79,7 +79,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 .ng-err{min-height:1em;font-size:13px;color:var(--red);font-weight:600}
 .ng-foot{font-size:12px;color:#8a7f76;border-top:1px dashed #d9d0c7;padding-top:10px}
 </style>
-<script>window.NIS_CFG={url:"https://ohqpxjskzhermbpvwqch.supabase.co",key:"sb_publishable_ZJ3DjgcIick70SIZdGrIjg_kSM1u0yn"};</script><script src="supabase.js"></script><script src="nis-sync.js"></script>
+<script>window.NIS_CFG={url:"https://ohqpxjskzhermbpvwqch.supabase.co",key:"sb_publishable_ZJ3DjgcIick70SIZdGrIjg_kSM1u0yn"};</script><script src="supabase.js"></script><script src="version.js"></script><script src="nis-sync.js"></script>
 <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1179x2556.jpg"><link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1290x2796.jpg"><link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1206x2622.jpg"><link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1320x2868.jpg"><link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1170x2532.jpg"><link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1284x2778.jpg"><link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1125x2436.jpg"><link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1242x2688.jpg"><link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash-828x1792.jpg"><link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash-750x1334.jpg"><link rel="apple-touch-startup-image" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash-1080x2340.jpg">
 </head>
 <body>
@@ -4058,6 +4058,8 @@ let contracts = { [C1402.id]: C1402 };
 const DEF_CO = { name: "Nayash Group", addr: "Pune, Maharashtra", gstin: "", pan: "", phone: "+91 90903 56262", email: "", state: "27-Maharashtra", accName: "NAYASH GROUP", bank: "HDFC Bank, Thergaon Branch (Current A/c)", acc: "", ifsc: "", upi: "", next: {}, terms: "Payment within 7 days of this invoice.\nGoods once fixed on site are not returnable.\nSubject to Pune jurisdiction." };
 let co = JSON.parse(JSON.stringify(DEF_CO));
 let book = {}; // saved documents by id
+let voided = {}; // cancelled papers by id: kept for the record with their number, left out of every total
+const papers = () => [...Object.values(book), ...Object.values(voided)]; // every number ever used
 let clients = {}; // saved clients by key
 let pay = {}; // vendor bills to pay, by id
 let doc = blank("tax");
@@ -4079,7 +4081,7 @@ function calc(d) {
   const tds = d.tds ? r2(taxable * num(d.tdsPct) / 100) : 0, ret = num(d.retPct) > 0 && T.gst ? r2(total * num(d.retPct) / 100) : 0, adv = ["tax", "proforma", "demand"].includes(d.type) ? Math.min(num(d.advAdj), r2(total - tds - ret)) : 0;
   return { lines, sub: r2(sub), disc: r2(disc), taxable: r2(taxable), gst: r2(gst), cgst: intra ? r2(gst / 2) : 0, sgst: intra ? r2(gst - r2(gst / 2)) : 0, igst: intra ? 0 : r2(gst), intra, round: r2(round), total, tds, ret, adv: r2(adv), net: r2(total - tds - ret - adv) };
 }
-const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = Object.values(book).filter((b) => b.type === type && b.no).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
+const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = papers().filter((b) => b.type === type && b.no).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
   return `${TYPES[type].pre}${fy}/${String(Math.max(num(co.next[key]) || 1, (used.length ? Math.max(...used) : 0) + 1)).padStart(3, "0")}`; };
 
 // --- the sheet ---
@@ -4538,7 +4540,7 @@ function histDb(d) {
   const wrapColl = (c, path) => new Proxy(c, { get(t, n) { if (n === "doc") return (id) => wrapRef(t.doc(id), path + "/" + id); const v = t[n]; return typeof v === "function" ? v.bind(t) : v; } });
   return new Proxy(d, { get(t, n) { if (n === "__hist") return true; if (n === "collection") return (p) => wrapColl(t.collection(p), p); if (n === "doc") return (p) => wrapRef(t.doc(p), p); const v = t[n]; return typeof v === "function" ? v.bind(t) : v; } });
 }
-const HIST_QUIET = ["ca", "caSent", "markup", "next", "aiUse", "alertsSent", "closed", "closeLog"]; // things the app remembers by itself: not a step to undo
+const HIST_QUIET = ["ca", "caSent", "markup", "next", "aiUse", "alertsSent", "closed", "closeLog", "offsite"]; // things the app remembers by itself: not a step to undo
 const coChanged = (x) => { const b = x.b || {}, a = x.a || {}; return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k])); };
 function histClose() {
   const g = HIST.cur; HIST.cur = null; if (!g) return;
@@ -4579,7 +4581,9 @@ async function histApply(dir) { // dir: "undo" puts things back as they were; "r
   HIST.mute++;
   try {
     for (const [k, x] of Object.entries(g.ls)) { try { x[put] == null ? localStorage.removeItem(k) : localStorage.setItem(k, x[put]); } catch {} }
-    if (db) for (const p of Object.keys(g.db)) { const r = db.doc(p); plan[p] == null ? await r.delete() : await r.set(plan[p]); }
+    if (db) for (const p of Object.keys(g.db)) { const r = db.doc(p), w = g.db[p][want]?.doc;
+      if (plan[p] == null && w && (w.status || "draft") !== "draft") { plan[p] = { kind: "doc", doc: { ...w, status: "cancelled", was: w.status, cancelledAt: new Date().toISOString(), cancelledBy: meName(), cancelWhy: "Undone" } }; g.db[p][put] = JSON.parse(JSON.stringify(plan[p])); } // it keeps its number, cancelled
+      plan[p] == null ? await r.delete() : await r.set(plan[p]); }
     for (const [p, x] of Object.entries(g.db)) { const v = db ? plan[p] : x[put], id = p.split("/").pop(); // memory for lists that aren't kept on the device
       if (/\/lists\/expenses\//.test(p)) v ? (expenses[id] = v) : delete expenses[id];
       if (/\/lists\/claims\//.test(p)) v ? (claims[id] = v) : delete claims[id]; }
@@ -4591,8 +4595,8 @@ async function histApply(dir) { // dir: "undo" puts things back as they were; "r
       else if (/\/lists\/pos\//.test(p)) v ? (pos[id] = v) : delete pos[id];
       else if (/\/lists\/contracts\//.test(p)) v && !v.deleted ? (contracts[id] = v) : delete contracts[id];
       else if (/\/lists\/settings\/company$/.test(p)) co = { ...DEF_CO, ...(v || {}) };
-      else if (!/\/lists\//.test(p)) v?.doc ? (book[id] = v.doc) : delete book[id]; }
-    if (db) { LS.set("ng.book", book); LS.set("ng.pay", pay); LS.set("ng.pos", pos); LS.set("ng.contracts", contracts); LS.set("ng.co", co); }
+      else if (!/\/lists\//.test(p)) { delete book[id]; delete voided[id]; if (v?.doc) (v.doc.status === "cancelled" ? voided : book)[id] = v.doc; } }
+    if (db) { LS.set("ng.book", book); LS.set("ng.void", voided); LS.set("ng.pay", pay); LS.set("ng.pos", pos); LS.set("ng.contracts", contracts); LS.set("ng.co", co); }
     from.pop(); HIST[dir === "undo" ? "redo" : "undo"].push(g);
     if (book[doc.id]) doc = JSON.parse(JSON.stringify(book[doc.id])); else if (doc.id && Object.keys(g.db).some((p) => p.endsWith("/" + doc.id))) doc = blank(doc.type === "receipt" ? "tax" : doc.type);
     dirty = false; closeDrawer(); render(); side(); road(); duesBanner(); if (DESK.on) drawDesk(); if (window.HOME && HOME.on) drawHome();
@@ -4625,7 +4629,7 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault(); histApply(e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo");
 });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hist]"); if (!b) return; if (b.dataset.hist === "list") return openHistory(); histApply(b.dataset.hist); });
-pay = LS.get("ng.pay", {}); book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; purgeGone(); co = { ...DEF_CO, ...LS.get("ng.co", {}) };
+pay = LS.get("ng.pay", {}); book = LS.get("ng.book", {}); voided = LS.get("ng.void", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; purgeGone(); co = { ...DEF_CO, ...LS.get("ng.co", {}) };
 const base = () => `data/users/${me}`;
 async function connect() {
   try { await navigator.storage?.persist?.(); } catch {}
@@ -4638,8 +4642,8 @@ async function connect() {
     const timer = setTimeout(() => say("Saved invoices are taking long to load."), 10000);
     db.collection(base()).onSnapshot((s) => {
       clearTimeout(timer);
-      const fresh = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") fresh[x.id] = JSON.parse(JSON.stringify(v.doc)); });
-      if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
+      const fresh = {}, vd = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") (v.doc?.status === "cancelled" ? vd : fresh)[x.id] = JSON.parse(JSON.stringify(v.doc)); });
+      if (!s.metadata?.fromCache || Object.keys(fresh).length || Object.keys(vd).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; voided = s.metadata?.fromCache ? { ...voided, ...vd } : vd; Object.keys(vd).forEach((id) => delete book[id]); Object.keys(fresh).forEach((id) => delete voided[id]); LS.set("ng.book", book); LS.set("ng.void", voided); side(); road(); }
     }, () => clearTimeout(timer));
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/expenses").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); expenses = f; duesBanner(); });
     if (window.NIS_SYNC && (window.NIS_CLIENT?.app || (!window.NIS_CLIENT && isAdm()))) db.collection(base() + "/lists/signoffs").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); signoffs = f; if (window.NIS_CLIENT) portal(); else duesBanner(); });
@@ -4676,8 +4680,8 @@ async function saveDoc() {
   if (isAdm() && doc.sub && doc.status !== "draft" && !doc.apprBy) doc.apprBy = { name: meName(), at: new Date().toISOString() };
   if (doc.type === "receipt" && doc.forDoc && doc.items[0]?.auto) doc.items[0].d = receiptLine(doc); // keep the line in step with the date and reference
   if (!doc.no) doc.no = nextNo(doc.type);
-  const clash = Object.values(book).find((b) => b.id !== doc.id && b.no && String(b.no).trim().toLowerCase() === String(doc.no).trim().toLowerCase());
-  if (clash) { say(`${doc.no} is already used for ${clash.client.name || "another document"}. Change the number, then save.`); return; }
+  const clash = papers().find((b) => b.id !== doc.id && b.no && String(b.no).trim().toLowerCase() === String(doc.no).trim().toLowerCase());
+  if (clash) { say(`${doc.no} is already used for ${clash.client?.name || "another document"}${clash.status === "cancelled" ? " (cancelled)" : ""}. Change the number, then save.`); return; }
   doc.autoNo = false; // lock the number before anything re-renders
   if (!book[doc.id]) {
     const key = doc.type + fyOf(doc.date), pre = `${TYPES[doc.type].pre}${fyOf(doc.date)}/`, seq = String(doc.no).startsWith(pre) ? parseInt(doc.no.slice(pre.length), 10) : NaN;
@@ -5096,7 +5100,7 @@ async function spLoad() { try { SP.book = await window.NIS_SITE.book(); SP.off =
 let spFlushing = false;
 async function spFlush() { // entries made with no signal go up as soon as there is one
   if (spFlushing || navigator.onLine === false) return; const q = spQ(); if (!q.length) return; spFlushing = true;
-  try { for (const x of q) { try { await window.NIS_SITE.add(x.a); spQset(spQ().filter((y) => y.k !== x.k)); } catch (e) { if (/offline|fetch|network/i.test(String(e?.message))) break; spQset(spQ().map((y) => (y.k === x.k ? { ...y, bad: String(e?.message || "error") } : y))); } } } finally { spFlushing = false; }
+  try { for (const x of q) { try { await window.NIS_SITE.add({ ...x.a, k: x.a.k || x.k }); spQset(spQ().filter((y) => y.k !== x.k)); } catch (e) { if (e?.code !== "P0001") break; /* no answer from the office: try again later */ spQset(spQ().map((y) => (y.k === x.k ? { ...y, bad: String(e?.message || "error") } : y))); } } } finally { spFlushing = false; }
   try { SP.book = await window.NIS_SITE.book(); } catch {} drawSite();
 }
 function shrinkPhoto(file) { // ~60-80 KB JPEG, so the free database lasts years
@@ -5143,12 +5147,12 @@ function drawSite() {
     e.preventDefault(); const M = $("#spM"), a = num($("#spA").value);
     if (!SP.proj) return (M.textContent = "Pick the site."); if (!SP.cat) return (M.textContent = "Pick what it was for.");
     if (!(a > 0)) return (M.textContent = "Enter the amount."); if (a > 500000) return (M.textContent = "That's too big for a site expense. Ask the office.");
-    const x = { c: SP.proj, cat: SP.cat, a, w: $("#spTo").value.trim(), m: SP.mode, n: $("#spN").value.trim(), d: $("#spD").value || todayStr(), ph: SP.photo || "" };
+    const x = { c: SP.proj, cat: SP.cat, a, w: $("#spTo").value.trim(), m: SP.mode, n: $("#spN").value.trim(), d: $("#spD").value || todayStr(), ph: SP.photo || "", k: (SP.k ||= uid() + Math.random().toString(36).slice(2, 8)) };
     SP.busy = true; drawSite();
     let sent = false;
-    try { await window.NIS_SITE.add(x); sent = true; } catch (err) { const msg = String(err?.message || ""); if (!/offline|fetch|network/i.test(msg)) { SP.busy = false; drawSite(); $("#spM").textContent = /too many/.test(msg) ? "That's a lot of entries today. Call the office." : /project/.test(msg) ? "This site is no longer on your pass." : "Couldn't send. Try again."; return; } }
+    try { await window.NIS_SITE.add(x); sent = true; } catch (err) { const msg = String(err?.message || ""); if (err?.code === "P0001") { SP.busy = false; drawSite(); $("#spM").textContent = /too many/.test(msg) ? "That's a lot of entries today. Call the office." : /project/.test(msg) ? "This site is no longer on your pass." : "Couldn't send. Try again."; return; } }
     if (!sent && !spQset([...spQ(), { k: uid(), a: x }])) { SP.busy = false; drawSite(); $("#spM").textContent = "Phone storage is full. Send the waiting entries first, when you have signal."; return; }
-    SP.busy = false; SP.photo = ""; SP.cat = ""; $("#spA").value = ""; $("#spTo").value = ""; $("#spN").value = "";
+    SP.busy = false; SP.k = ""; SP.photo = ""; SP.cat = ""; $("#spA").value = ""; $("#spTo").value = ""; $("#spN").value = "";
     try { SP.book = await window.NIS_SITE.book(); } catch {} drawSite();
     const t = document.createElement("div"); t.className = "sp-stamp"; t.innerHTML = `<div><span>${sent ? "Logged" : "Saved"}</span><b>${money(a)}</b><em>${sent ? "Sent to the office" : "Will send when there's signal"}</em></div>`; document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
   };
@@ -5239,6 +5243,7 @@ function insights() {
   Object.values(pos).filter((p) => poState(p) === "open" && p.need && p.need < t && !poBills(p).length).forEach((p) => add({ lvl: 1, pic: "point", k: "Delivery late", t: `${p.vendor.name} was to deliver by ${fmtD(p.need)}`, s: `${p.no} for ${projName(p.contractId)} has no bill yet. Has the material reached site?`, btn: "Open the PO", kid: p.contractId, go: () => poView(p) }));
   const PL = toPay().filter((o) => o.days > 0); if (PL.length) add({ lvl: 2, pic: "think", k: "Vendors waiting", t: `${money(r2(PL.reduce((a, o) => a + o.bal, 0)))} to ${new Set(PL.map((o) => o.v.vendor.name)).size} vendor${PL.length > 1 ? "s" : ""} is overdue`, s: PL.slice(0, 3).map((o) => `${o.v.vendor.name} (${o.days}d)`).join(" · ") + ". Late vendors slow your sites.", btn: "Vendor bills", go: () => openPay() });
   const HB = heldBack(); HB.ret.filter((r) => r.due && r.due <= addDays(t, 7)).forEach((r) => add({ lvl: 2, pic: "present", k: "Retention", t: `Ask ${r.b.client.name || "the client"} to release ${money(r.amt)} retention`, s: `Held back on ${r.b.no}, due ${fmtD(r.due)}.`, btn: "See it", kid: r.b.contractId, go: openDues }));
+  if (window.NIS_BACKUP && isAdm() && Object.keys(book).length && (!co.offsite || Date.now() - new Date(co.offsite) > 30 * 864e5)) add({ lvl: 1, pic: "present", k: "Backup", t: "Save this month's copy of your books", s: "The app keeps its own copy every night. This one is for your Google Drive.", btn: "Open", go: openVault });
   if (HB.tds.length) add({ lvl: 1, pic: "blueprint", k: "TDS", t: `${money(r2(HB.tds.reduce((a, x) => a + x.amt, 0)))} of TDS to claim`, s: `Check it shows in your Form 26AS, then mark it seen.`, btn: "See it", go: openDues });
   { const d = +todayStr().slice(8), pm = monthsBack(2)[1]; if (d <= 10 && !(co.caSent || {})[pm.ym] && (gstRows(pm.from, pm.to).sum.n || vBills().some((v) => v.date >= pm.from && v.date <= pm.to))) add({ lvl: d >= 7 ? 2 : 1, pic: "stamp-show", k: "CA pack", t: `Send ${pm.label}'s pack to ${co.ca?.name || "your CA"}`, s: `GST return for ${pm.short} is due on the 11th. One file has everything your CA needs.`, btn: "Send it", go: () => openCA(pm.ym) }); }
   if (!hasCash) add({ lvl: 0, pic: "wave", k: "Sharper warnings", t: "Add today's bank balance", s: "With it, Pulse can warn you weeks before cash runs short.", btn: "Add balance", go: () => openForecast(35) });
@@ -5326,14 +5331,14 @@ $("#bPulse").onclick = openHome;
 if (!window.NIS_CLIENT && !window.NIS_SITE && !/nopulse|nohome|[?&](c|s)=/.test(location.search) && !location.hash) setTimeout(() => { if (!window.NIS_CLIENT && !window.NIS_SITE) openHome(); }, 0);
 // --- Saved: a filing cabinet. One folder per project, receipts tucked under the bill they paid ---
 const SV = { q: "", f: LS.get("ng.svF", "all"), view: LS.get("ng.svV", "proj"), open: new Set(), more: 1 };
-const SV_F = [["all", "All"], ["due", "To collect"], ["receipt", "Receipts"], ["tax", "Tax invoices"], ["pd", "Proformas & demands"], ["quote", "Quotes"], ["draft", "Drafts"]];
+const SV_F = [["all", "All"], ["due", "To collect"], ["receipt", "Receipts"], ["tax", "Tax invoices"], ["pd", "Proformas & demands"], ["quote", "Quotes"], ["draft", "Drafts"], ["void", "Cancelled"]];
 function svHay(b) { const t = calc(b).total; return [b.client?.name, b.no, b.project, TYPES[b.type]?.name, b.status, b.paidRef, b.ref, b.mode, Math.round(t), t.toFixed(2), fmtD(b.date), ...(b.items || []).map((i) => i.d)].join(" ").toLowerCase().replace(/,/g, ""); }
 function svGroupKey(b) { const src = (b.type === "receipt" && book[b.forDoc]) || b, cid = b.contractId || src.contractId; return cid && contracts[cid] ? "k:" + cid : "p:" + String(src.client?.name || "").trim().toLowerCase() + "|" + String(src.project || "").trim().toLowerCase(); }
 function svRow(b, sub) {
-  const rc = b.type === "receipt", st = rc ? "received" : b.status === "sent" && num(b.part) > 0 ? "part paid" : b.status;
+  const rc = b.type === "receipt", st = b.status === "cancelled" ? "cancelled" : rc ? "received" : b.status === "sent" && num(b.part) > 0 ? "part paid" : b.status;
   return `<div class="invrow sv-r${sub ? " sub" : ""}${rc ? " rc" : ""}"><button type="button" class="inv" data-open="${esc(b.id)}">
     <span class="a">${sub ? `Received ${esc(fmtD(b.paidOn || b.date))}` : esc(TYPES[b.type].name)}<i class="sv-no">${esc(b.no)}</i>${inClosed(b.date) ? `<i class="yc-chip">Closed</i>` : ""}</span><span class="c">${money(calc(b).total)}</span>
-    <span class="b">${sub ? esc([isCash(b) ? "Cash" : b.mode, b.paidRef].filter(Boolean).join(" · ") || "Payment") : esc(fmtD(b.date)) + (rc && book[b.forDoc] ? " · for " + esc(book[b.forDoc].no) : "")}</span><span class="pill ${rc ? "paid" : esc(b.status)}">${esc(st)}</span></button>${inClosed(b.date) ? "" : `<button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button>`}</div>`;
+    <span class="b">${sub ? esc([isCash(b) ? "Cash" : b.mode, b.paidRef].filter(Boolean).join(" · ") || "Payment") : esc(fmtD(b.date)) + (rc && book[b.forDoc] ? " · for " + esc(book[b.forDoc].no) : "")}</span><span class="pill ${b.status === "cancelled" ? "cancelled" : rc ? "paid" : esc(b.status)}">${esc(st)}</span></button>${inClosed(b.date) || b.status === "cancelled" ? "" : `<button type="button" class="del" data-del="${esc(b.id)}" aria-label="${b.status === "draft" ? "Delete" : "Cancel"} ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${b.status === "draft" ? "Delete?" : "Cancel?"}</span></button>`}</div>`;
 }
 function svRows(docs) { // bills newest first, each with its receipts underneath
   const ids = new Set(docs.map((b) => b.id)), out = [];
@@ -5342,16 +5347,16 @@ function svRows(docs) { // bills newest first, each with its receipts underneath
   return out.join("");
 }
 function svList() {
-  const all = Object.values(book), due = new Map(owed().map((o) => [o.b.id, o.amt])), q = SV.q.trim().toLowerCase().replace(/,/g, "");
-  const pass = (b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft" })[SV.f] && (!q || q.split(/\s+/).every((w) => svHay(b).includes(w)));
+  const live = Object.values(book), vo = SV.f === "void", all = vo ? Object.values(voided) : live, due = new Map(owed().map((o) => [o.b.id, o.amt])), q = SV.q.trim().toLowerCase().replace(/,/g, "");
+  const pass = (b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft", void: b.status === "cancelled" })[SV.f] && (!q || q.split(/\s+/).every((w) => svHay(b).includes(w)));
   const shown = all.filter((b) => pass(b) && inProj(b.contractId || book[b.forDoc]?.contractId));
-  document.querySelectorAll(".sv-chips button").forEach((c) => { const f = c.dataset.f, n = all.filter((b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft" })[f]).length; c.querySelector("em").textContent = n; c.hidden = !n && f !== "all" && f !== SV.f; c.setAttribute("aria-pressed", f === SV.f); });
+  document.querySelectorAll(".sv-chips button").forEach((c) => { const f = c.dataset.f, n = f === "void" ? Object.keys(voided).length : live.filter((b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft" })[f]).length; c.querySelector("em").textContent = n; c.hidden = !n && f !== "all" && f !== SV.f; c.setAttribute("aria-pressed", f === SV.f); });
   const el = $("#svL"); if (!el) return;
   $("#svN").textContent = "";
   if (!all.length) { el.innerHTML = `<div class="empty"><img src="${IMG["think"]}" alt=""><div>Nothing saved yet. Your invoices, demands and quotes will line up here.</div></div>`; return; }
   if (!shown.length) { el.innerHTML = `<div class="sv-none"><img src="${nayoPic("shrug")}" alt=""><div><b>Nothing matches${q ? ` “${esc(SV.q.trim())}”` : ""}.</b><span>Try a client, bill number, amount or UTR.</span></div></div>`; return; }
   $("#svN").textContent = `${shown.length} of ${all.length}`;
-  if (SV.view === "month") {
+  if (SV.view === "month" && !vo) {
     const list = shown.sort((a, b) => ((b.paidOn && b.type === "receipt" ? b.paidOn : b.date) + (b.savedAt || "")).localeCompare((a.paidOn && a.type === "receipt" ? a.paidOn : a.date) + (a.savedAt || ""))), cap = 40 * SV.more, mo = {};
     list.slice(0, cap).forEach((b) => { const d = b.type === "receipt" ? b.paidOn || b.date : b.date, m = String(d).slice(0, 7); (mo[m] ||= []).push(b); });
     el.innerHTML = Object.entries(mo).map(([m, ds]) => { const bil = r2(ds.filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft").reduce((a, b) => a + calc(b).total, 0)), rec = r2(ds.filter((b) => b.type === "receipt").reduce((a, b) => a + calc(b).total, 0));
@@ -5362,14 +5367,14 @@ function svList() {
   const g = {};
   all.forEach((b) => { const k = svGroupKey(b), src = (b.type === "receipt" && book[b.forDoc]) || b, kk = k.startsWith("k:") ? contracts[k.slice(2)] : null;
     const x = (g[k] ||= { k, kk, title: kk?.title || src.project || "No project", who: src.client?.name || "No client", docs: [], last: "", due: 0, rec: 0, n: 0 });
-    x.n++; const d = b.type === "receipt" ? b.paidOn || b.date : b.date; if (d > x.last) x.last = d; if (due.has(b.id)) x.due = r2(x.due + due.get(b.id)); if (b.type === "receipt") x.rec = r2(x.rec + calc(b).total); if (pass(b)) x.docs.push(b); });
+    x.n++; const d = b.type === "receipt" ? b.paidOn || b.date : b.date; if (d > x.last) x.last = d; if (due.has(b.id)) x.due = r2(x.due + due.get(b.id)); if (b.type === "receipt" && !vo) x.rec = r2(x.rec + calc(b).total); if (pass(b)) x.docs.push(b); });
   const fs = Object.values(g).filter((x) => x.docs.length).sort((a, b) => !!a.kk?.archived - !!b.kk?.archived || b.last.localeCompare(a.last));
   const auto = q || SV.f !== "all" || fs.length <= 2;
   let arch = false;
   el.innerHTML = fs.map((x) => { const on = (auto || SV.open.has(x.k) || (roadK && x.k === "k:" + roadK)) && !SV.open.has("x:" + x.k), head = !arch && x.kk?.archived ? (arch = true, `<div class="sv-div">Archived projects</div>`) : "";
     return head + `<section class="sv-fold${on ? " on" : ""}${x.kk?.archived ? " arch" : ""}${x.due > 0.5 ? " owe" : ""}"><button type="button" class="sv-tab" data-fold="${esc(x.k)}" aria-expanded="${on}"><span class="t">${esc(x.title)}</span><span class="w">${esc(x.who)}</span>
       <span class="m">${x.n} paper${x.n > 1 ? "s" : ""} · last ${esc(fmtD(x.last))}${x.docs.length < x.n ? ` · ${x.docs.length} shown` : ""}</span>
-      <span class="s">${x.due > 0.5 ? `<b>${money(x.due)}</b><em>to collect</em>` : x.rec > 0 ? `<b class="ok">Settled</b><em>${money(x.rec)} in</em>` : `<b class="nil">Nothing billed</b>`}</span><i class="chev" aria-hidden="true"></i></button>
+      <span class="s">${x.due > 0.5 ? `<b>${money(x.due)}</b><em>to collect</em>` : x.rec > 0 ? `<b class="ok">Settled</b><em>${money(x.rec)} in</em>` : `<b class="nil">${vo ? "Cancelled" : "Nothing billed"}</b>`}</span><i class="chev" aria-hidden="true"></i></button>
       ${on ? `<div class="sv-in">${svRows(x.docs)}</div>` : ""}</section>`; }).join("");
 }
 $("#bBook").onclick = () => {
@@ -5380,12 +5385,12 @@ $("#bBook").onclick = () => {
     <div id="svL"></div>
     <div class="sv-foot"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="bkOut">Back up everything</button><label class="btn" style="cursor:pointer">Restore a backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><div class="msg">${esc(backupNote())}</div>${window.NIS_SYNC ? `<div class="nis-acct"><span>Syncing as <b>${esc(window.NIS_WHO()?.email || "")}</b></span><button class="btn" type="button" id="nisOut">Sign out</button></div>` : ""}</div>`);
   svList();
-  $("#bkOut").onclick = backup; if ($("#nisOut")) $("#nisOut").onclick = () => { if (window.NIS_PENDING()) { say("Some changes haven't synced yet. Connect to the internet first, then sign out."); return; } window.NIS_SIGN_OUT(); }; $("#bkIn").onchange = (e) => restore(e.target.files[0]);
+  $("#bkOut").onclick = openVault; if ($("#nisOut")) $("#nisOut").onclick = () => { if (window.NIS_PENDING()) { say("Some changes haven't synced yet. Connect to the internet first, then sign out."); return; } window.NIS_SIGN_OUT(); }; $("#bkIn").onchange = (e) => restore(e.target.files[0]);
   $("#q").oninput = (e) => { SV.q = e.target.value; SV.more = 1; svList(); };
   $("#dBody").onclick = (e) => {
     const d = e.target.closest("[data-del]");
     if (d) { // delete at once; Undo brings it back
-      const b0 = book[d.dataset.del]; if (!b0) return; const keep = JSON.parse(JSON.stringify(b0)), nk = b0.type + fyOf(b0.date), nx = { [nk]: co.next?.[nk] };
+      const b0 = book[d.dataset.del]; if (!b0) return; if (b0.status !== "draft") return askVoid(b0.id); const keep = JSON.parse(JSON.stringify(b0)), nk = b0.type + fyOf(b0.date), nx = { [nk]: co.next?.[nk] };
       const row = d.closest(".invrow"); row.classList.add("gone"); setTimeout(async () => { await delDoc(d.dataset.del); svList(); undoable(`${keep.no} deleted.`, () => restoreDoc(keep, nx)); }, 300); return;
     }
     const f = e.target.closest("[data-f]"); if (f) { SV.f = f.dataset.f; LS.set("ng.svF", SV.f); SV.more = 1; svList(); return; }
@@ -5393,6 +5398,7 @@ $("#bBook").onclick = () => {
     const fo = e.target.closest("[data-fold]"); if (fo) { const k = fo.dataset.fold, was = fo.getAttribute("aria-expanded") === "true"; if (was) { SV.open.delete(k); SV.open.add("x:" + k); } else { SV.open.add(k); SV.open.delete("x:" + k); } svList(); return; }
     if (e.target.closest("[data-more]")) { SV.more++; svList(); return; }
     const o = e.target.closest("[data-open]"); if (!o) return;
+    if (voided[o.dataset.open]) return openVoid(o.dataset.open);
     if (dirty && !confirmLeave()) return;
     doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false;
     const kid = doc.contractId || book[doc.forDoc]?.contractId; if (kid && contracts[kid] && kid !== roadK) { roadK = kid; try { localStorage.setItem("ng.roadK", kid); } catch {} road(); } // the project strip follows the paper you opened
@@ -5405,27 +5411,84 @@ function openSaved(id) { // open a saved paper in the editor, as the Saved list 
   const kid = doc.contractId; if (kid && contracts[kid] && kid !== roadK) { roadK = kid; try { localStorage.setItem("ng.roadK", kid); } catch {} road(); }
   closeDrawer(); render(); window.scrollTo(0, 0);
 }
+function voidStop(b) { // why this paper can't be cancelled yet
+  if (!isAdm() && !can("issue")) return "Only the partners can cancel a bill that went out.";
+  const rc = Object.values(book).filter((r) => r.type === "receipt" && r.forDoc === b.id);
+  if (rc.length) return `${b.no} has ${rc.length > 1 ? "payments" : "a payment"} on it (${rc.map((r) => r.no).join(", ")}). Cancel ${rc.length > 1 ? "those receipts" : "that receipt"} first.`;
+  if (b.type === "receipt" && num(b.excess) > 0.009 && creditAvail(creditKey(book[b.forDoc] || b)) < num(b.excess) - 0.5) return `The advance on ${b.no} is already used on another bill. Take it off that bill first.`;
+  return "";
+}
+async function voidDoc(id, why) { // the number stays used and the paper stays on record; it just stops counting
+  const b = book[id]; if (!b) return false; const no = voidStop(b); if (no) { note(no, "shrug"); return false; }
+  const c = { ...JSON.parse(JSON.stringify(b)), status: "cancelled", was: b.status, cancelledAt: new Date().toISOString(), cancelledBy: meName(), cancelWhy: why || "" };
+  if (lockStop("doc", b, c)) return false;
+  delete book[id]; voided[id] = c; LS.set("ng.book", book); LS.set("ng.void", voided);
+  if (db) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: c }); } catch {}
+  if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc);
+  if (doc.id === id) { doc = blank(b.type === "receipt" ? "tax" : b.type); dirty = false; render(); } road(); side(); navRender();
+  say(`${b.no} cancelled. Its number stays on record.`); return true;
+}
+const VOID_WHY = ["Wrong amount", "Wrong client or details", "Made twice", "Work dropped", "Other"];
+function voidPaper(b, on) { return `<div class="vd-pp${on ? " on" : ""}"><div class="vd-band"></div><div class="vd-top"><img src="${IMG.logo}" alt="Nayash Group"><span>${esc(TYPES[b.type].name)}</span></div><b class="vd-no">${esc(b.no)}</b><em>${esc(b.client?.name || book[b.forDoc]?.client?.name || "No client")}</em><div class="vd-ln"></div><div class="vd-ln s"></div><div class="vd-amt">${money(calc(b).total)}</div><div class="vd-st" aria-hidden="true">CANCELLED</div></div>`; }
+function askVoid(id) {
+  const b = book[id]; if (!b) return; const no = voidStop(b); if (no) return note(no, "shrug"); let why = "";
+  openDrawer(`Cancel ${b.no}`, `<div class="vd">${voidPaper(b)}<h3>${b.type === "receipt" ? "Why cancel this receipt?" : "Why cancel this bill?"}</h3><div class="vd-ch" role="radiogroup" aria-label="Reason">${VOID_WHY.map((w) => `<button type="button" role="radio" aria-checked="false" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+    <p class="vd-n"><b>${esc(b.no)} stays on record</b> and is never used again. ${b.type === "receipt" ? "The amount goes back to due on its bill." : "It leaves your totals and the client's view, and its QR shows Cancelled."}</p>${b.type === "tax" ? `<p class="vd-n">Already in a filed GST return? Ask your CA about a credit note first.</p>` : ""}
+    <button type="button" class="btn red vd-go" id="vdGo" disabled>Pick a reason</button></div>`);
+  const B = $("#dBody"); B.onclick = async (e) => { const w = e.target.closest("[data-w]"); if (w) { why = w.dataset.w; B.querySelectorAll("[data-w]").forEach((x) => x.setAttribute("aria-checked", x === w)); const g = $("#vdGo"); g.disabled = false; g.textContent = `Cancel ${b.no}`; return; }
+    if (e.target.closest("#vdGo") && why) { $("#vdGo").disabled = true; let ok = false; try { ok = await voidDoc(id, why); } catch {} if (!ok) $("#vdGo").disabled = false; if (ok) { B.querySelector(".vd-pp")?.classList.add("on"); setTimeout(() => { if ($("#vdGo")) closeDrawer(); }, 1100); } } };
+}
+function openVoid(id) { const b = voided[id]; if (!b) return;
+  openDrawer(b.no, `<div class="vd">${voidPaper(b, true)}<div class="vd-kv"><span>Reason</span><b>${esc(b.cancelWhy || "Not given")}</b><span>Cancelled by</span><b>${esc(b.cancelledBy || "")}</b><span>On</span><b>${esc(fmtD(String(b.cancelledAt || b.savedAt || b.date).slice(0, 10)))}</b><span>Bill date</span><b>${esc(fmtD(b.date))}</b></div>${isAdm() ? `<button type="button" class="btn" id="vdBack">Bring it back</button>` : ""}</div>`);
+  $("#dBody").onclick = async (e) => { if (!e.target.closest("#vdBack")) return; const c = { ...b, status: b.was && b.was !== "cancelled" ? b.was : "sent" }; ["was", "cancelledAt", "cancelledBy", "cancelWhy"].forEach((k) => delete c[k]); if (inClosed(c.date)) return note(lockMsg()); await restoreDoc(c); closeDrawer(); say(`${c.no} is back.`); };
+}
 async function delDoc(id) {
-  const b = book[id]; if (!b) return; if (lockStop("doc", b, null)) return;
+  const b = book[id]; if (!b) return; if (b.status !== "draft") return voidDoc(id, ""); // a paper that went out is cancelled, never deleted
+  if (lockStop("doc", b, null)) return;
   delete book[id]; LS.set("ng.book", book);
   if (db) try { await db.collection(base()).doc(id).delete(); } catch {}
   // deleting the latest number frees it again, so the series stays unbroken
   const key = b.type + fyOf(b.date), pre = `${TYPES[b.type].pre}${fyOf(b.date)}/`, seq = String(b.no).startsWith(pre) ? parseInt(b.no.slice(pre.length), 10) : NaN;
-  if (seq >= 1 && num(co.next?.[key]) === seq + 1 && !Object.values(book).some((x) => x.type === b.type && fyOf(x.date) === fyOf(b.date) && String(x.no).startsWith(pre) && parseInt(x.no.slice(pre.length), 10) >= seq)) { co.next[key] = seq; await saveCo(); }
+  if (seq >= 1 && num(co.next?.[key]) === seq + 1 && !papers().some((x) => x.type === b.type && fyOf(x.date) === fyOf(b.date) && String(x.no).startsWith(pre) && parseInt(x.no.slice(pre.length), 10) >= seq)) { co.next[key] = seq; await saveCo(); }
   if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc);
   if (doc.id === id) { doc = blank(doc.type); dirty = false; render(); } else { road(); side(); }
   say(`${b.no} deleted.`);
 }
-function backupNote() { const t = LS.get("ng.backupAt", null); return t ? `Last backup ${fmtD(t.slice(0, 10))}.` : "No backup made yet."; }
-async function backup() {
-  const data = { app: "nayash-invoice-studio", v: 1, at: new Date().toISOString(), co, book, clients, contracts, pay };
-  try { if (await giveFile(`Nayash invoices backup ${todayStr()}.json`, new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }))) { LS.set("ng.backupAt", data.at); say("Backup saved. Keep it somewhere safe, like Google Drive."); } }
+function backupNote() { const t = window.NIS_SYNC ? co.offsite : LS.get("ng.backupAt", null); return t ? `Your last full copy: ${fmtD(t.slice(0, 10))}.` : window.NIS_BACKUP && isAdm() ? "Saved every night. No copy of your own yet." : "No backup made yet."; }
+async function backup() { // one file with everything: bills, POs, vendor bills, payments, expenses, sign-offs, photos and settings
+  let data = { app: "nayash-invoice-studio", v: 1, at: new Date().toISOString(), co, book, clients, contracts, pay, pos, spends };
+  if (window.NIS_BACKUP) try { data = await window.NIS_BACKUP.full(); } catch { return note("Couldn't gather everything. Connect to the internet and try again.", "shrug"); }
+  try { if (await giveFile(`Nayash full backup ${todayStr()}.json`, new Blob([JSON.stringify(data)], { type: "application/json" }))) { LS.set("ng.backupAt", data.at); if (window.NIS_SYNC && isAdm()) { co.offsite = data.at; await saveCo(); } say("Full copy saved. Keep it private: it has your bank details."); return true; } }
   catch (e) { say(e?.code === "declined" ? "Backup cancelled." : "Couldn't save the backup."); }
+}
+const BK_N = [[/\/lists\/contracts\//, "project"], [/\/lists\/pos\//, "PO"], [/\/lists\/payables\//, "vendor bill"], [/\/lists\/spends\//, "payment"], [/\/lists\/expenses\//, "site expense"], [/\/lists\/signoffs\//, "sign-off"], [/\/lists\/clients\//, "client"], [/\/lists\/claims\//, "client claim"], [/\/lists\//, "setting"], [/./, "bill"]];
+function bkMissing(d) { const have = window.NIS_BACKUP.now(); return Object.keys(d.docs || {}).filter((p) => p.startsWith("data/users/") && !(p in have) && !/settings\/(aiUse|alerts|alertsSent)$/.test(p)); }
+const bkName = (p, v) => `${(BK_N.find(([r]) => r.test(p)) || ["", ""])[1]} ${v?.doc?.no || v?.no || v?.title || v?.vendor?.name || v?.name || (v?.amount ? money(num(v.amount)) : "")}`.trim();
+function openRestore(d, label) { // only what is missing comes back; nothing saved since is touched
+  const M = bkMissing(d);
+  openDrawer("Bring back records", `<div class="vt"><div class="vt-d sm"><img src="${nayoPic(M.length ? "present" : "thumbs-up")}" alt=""><div><span>${esc(label)}</span><b>${M.length ? `${M.length} record${M.length > 1 ? "s" : ""} missing today` : "Nothing is missing"}</b><em>${M.length ? "Anything you deleted on purpose is in this list too." : "Every record in this copy is still in your books."}</em></div></div>
+    ${M.length ? `<div class="vt-m">${M.slice(0, 60).map((p) => `<label><input type="checkbox" data-p="${esc(p)}" checked><span>${esc(bkName(p, d.docs[p]))}</span></label>`).join("")}</div><button type="button" class="btn red vt-go" id="vtBack">Bring back the ticked ones</button>` : ""}</div>`);
+  if ($("#vtBack")) $("#vtBack").onclick = async () => { const P = [...document.querySelectorAll(".vt-m input:checked")].map((x) => x.dataset.p); $("#vtBack").disabled = true; for (const p of P) try { await db.doc(p).set(d.docs[p]); } catch (e) { note(e?.message || "One record couldn't come back."); } closeDrawer(); say(`${P.length} record${P.length === 1 ? "" : "s"} brought back.`); };
+}
+async function openVault() {
+  if (!window.NIS_BACKUP || !isAdm()) return backup();
+  const own = co.offsite, od = own ? Math.floor((Date.now() - new Date(own)) / 864e5) : null;
+  openDrawer("Backups", `<div class="vt"><div class="vt-d"><img src="${nayoPic("present")}" alt=""><div><span>Nightly copy, 2 am</span><b id="vtH">Checking…</b><em id="vtS">Fourteen days, then one a month for a year.</em></div><div class="vt-dots" id="vtD" aria-hidden="true">${"<i></i>".repeat(14)}</div></div>
+    <button type="button" class="vt-own ${od === null || od > 30 ? "due" : ""}" id="vtOwn"><i>⬇︎</i><span><b>Save your own full copy</b><em>${od === null ? "Not done yet. Keep one outside this app, like in your Google Drive." : od > 30 ? `Last saved ${od} days ago. Time for a new one.` : `Last saved ${fmtD(own.slice(0, 10))}.`}</em></span></button>
+    <h4>Go back to a day</h4><div id="vtL"><p class="vd-n">Loading…</p></div><label class="btn vt-f">Use a backup file<input type="file" id="vtF" accept=".json,application/json" hidden></label></div>`);
+  $("#vtOwn").onclick = async () => { if (await backup()) openVault(); }; $("#vtF").onchange = (e) => restore(e.target.files[0]);
+  let L; try { L = await window.NIS_BACKUP.list(); } catch { if ($("#vtH")) { $("#vtH").textContent = "Can't check right now"; $("#vtL").innerHTML = `<p class="vd-n">Connect to the internet to see your nightly copies.</p>`; } return; }
+  if (!$("#vtL")) return; const last = L[0], late = !last || Date.now() - new Date(last.at) > 36 * 36e5, days = new Set(L.map((x) => x.day));
+  $("#vtH").textContent = !last ? "No nightly copy yet" : late ? `Last copy ${fmtD(last.day)}: tell Claude` : `Safe · ${last.docs} records`; $("#vtH").closest(".vt-d").classList.toggle("late", late);
+  $("#vtD").querySelectorAll("i").forEach((el, i) => el.classList.toggle("on", days.has(addDays(todayStr(), i - 13))));
+  $("#vtL").innerHTML = L.map((x) => `<div class="vt-r"><div><b>${esc(fmtD(x.day))}</b><em>${x.docs} records</em></div><button type="button" class="btn" data-day="${esc(x.day)}">Look inside</button></div>`).join("") || `<p class="vd-n">The first copy is made tonight.</p>`;
+  $("#vtL").onclick = async (e) => { const b = e.target.closest("[data-day]"); if (!b) return; b.disabled = true; b.textContent = "Opening…"; try { openRestore(await window.NIS_BACKUP.get(b.dataset.day), `Copy of ${fmtD(b.dataset.day)}`); } catch { b.disabled = false; b.textContent = "Try again"; } };
 }
 async function restore(f) {
   if (!f) return;
   try {
     const d = JSON.parse(await f.text());
+    if (d.app === "nayash-invoice-studio" && d.v === 2 && window.NIS_BACKUP) return openRestore(d, `File from ${fmtD(String(d.at).slice(0, 10))}`);
     if (d.app !== "nayash-invoice-studio" || typeof d.book !== "object") throw new Error("not ours");
     const n = Object.keys(d.book).filter((k) => !book[k]).length;
     book = { ...d.book, ...book }; clients = { ...d.clients, ...clients }; contracts = { ...d.contracts, ...contracts }; pay = { ...(d.pay || {}), ...pay }; LS.set("ng.pay", pay);
@@ -5689,7 +5752,7 @@ const NAV = {
   appr: () => (isAdm() ? openApprovals() : openDesk()), team: () => openTeam(), act: () => openActivity(), roles: () => openRoles(), clients: () => openClients(), spends: () => openSpends(), other: () => spendForm(), newsheet: () => openNewSheet(), year: (f) => openYearEnd(f), profit: (f) => openProfit(f), vendors: () => openVendors(), books: () => openBooks(), vacct: (n) => openVendorAcct(n), project: (k) => openProject(k),
   fc: () => openForecast(30), rep: () => openReport(), ca: () => openCA(), tds: () => openTDS(), set: () => openSettings(), find: () => openCmd(),
   newbill: (t) => newBill(t), in: () => openPayDesk("in"), out: () => openPayDesk("out"), addvb: () => { openPay({ proj: PROJ, paid: false }); setTimeout(() => $("#pAdd")?.click(), 30); }, newpo: () => { openPOs(); setTimeout(() => $("#poAdd")?.click(), 30); },
-  saved: () => $("#bBook").click(), alerts: () => openAlerts(), co: () => $("#bCo").click(), sig: () => $("#bSig").click(), backup: () => backup()
+  saved: () => $("#bBook").click(), alerts: () => openAlerts(), co: () => $("#bCo").click(), sig: () => $("#bSig").click(), backup: () => openVault()
 };
 function newBill(t) { if (dirty && !confirmLeave()) return; const b = $(`#types button[data-t="${t}"]`); if (b) b.click(); $("#bNew").click(); closeDrawer(); $("#paper").scrollIntoView({ behavior: "smooth", block: "start" }); }
 // --- who sees what: roles (the server enforces every rule; this only shapes the screens) ---
@@ -5713,6 +5776,15 @@ function navOk(a, arg) {
   if (c === "admin") return false; if (c === "approve") return can("vbok"); return can(c);
 }
 if (!isAdm()) new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; [n, ...n.querySelectorAll("[data-nv]")].forEach((x) => { if (x.dataset?.nv) { const [a, arg] = x.dataset.nv.split(":"); if (!navOk(a, arg)) x.remove(); } }); }); }).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener("nis-renumbered", async (e) => { // two phones used one number while offline: the second to sync gets the next free one
+  const { id, from, to, po } = e.detail; if (po) return note(`${from} was already used on another phone, so this PO is now ${to}. Send it again if it went out.`, "think");
+  for (let i = 0; i < 20 && book[id]?.no !== to; i++) await new Promise((r) => setTimeout(r, 100));
+  const b = book[id]; if (!b) return; if (doc.id === id) { doc = JSON.parse(JSON.stringify(b)); dirty = false; render(); }
+  for (const r of Object.values(book).filter((x) => x.type === "receipt" && x.forDoc === id && x.ref === from)) { const c = { ...r, ref: to }; if (c.items?.[0]?.auto) c.items = [{ ...c.items[0], d: String(c.items[0].d).split(from).join(to) }, ...c.items.slice(1)]; book[c.id] = c; if (db) try { await db.collection(base()).doc(c.id).set({ kind: "doc", doc: c }); } catch {} }
+  if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc); LS.set("ng.book", book); side(); road();
+  openDrawer("Number changed", `<div class="vd"><div class="rn"><s>${esc(from)}</s><i aria-hidden="true">↓</i><b>${esc(to)}</b></div><p class="vd-n"><b>${esc(from)} was already used on another phone</b> while this one was offline, so this ${esc(TYPES[b.type].name.toLowerCase())} took the next free number.</p><p class="vd-n">If you already sent it to ${esc(b.client?.name || "the client")}, send this new copy instead.</p><button type="button" class="btn red vd-go" id="rnO">Open ${esc(to)}</button></div>`);
+  $("#rnO").onclick = () => { closeDrawer(); openSaved(id); };
+});
 addEventListener("nis-denied", (e) => note(String(e.detail || "That isn't part of your role.").replace(/^.*?:\s*/, "")));
 function note(m, pose) { say(m); const t = $("#utoast"); if (!t) return; t.innerHTML = `${pose ? `<img class="ut-ny" src="${nayoPic(pose)}" alt="">` : ""}<span>${esc(m)}</span>`; t.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => (t.hidden = true), 4500); }
 // can this person change the paper that's open?
@@ -6408,9 +6480,10 @@ function openSettings__raw() {
     ${isAdm() ? `<button type="button" class="set-i" data-nv="year"><i>◉</i><span><b>Year-end</b><em>${closedUpto() ? `Closed up to ${esc(fmtD(closedUpto()))}` : "Close a finished year so its books can't change"}</em></span></button>` : ""}
     <div class="set-i set-nt"><i>☾</i><span><b>Night mode</b><em>Charcoal and gold, easy on the eyes</em></span><div class="seg" role="radiogroup" aria-label="Night mode">${[["auto", "After 7 pm"], ["on", "On"], ["off", "Off"]].map(([v, l]) => `<button type="button" data-night="${v}" aria-pressed="${nightPref() === v}">${l}</button>`).join("")}</div></div>
     <button type="button" class="set-i" data-hist="list"><i>↶</i><span><b>Undo history</b><em>${HIST.undo.length ? `Last step: ${esc(HIST.undo[HIST.undo.length - 1].label)}` : "Take back a mistake, or put it back"}</em></span></button>
-    <button type="button" class="set-i" data-nv="backup"><i>⬇︎</i><span><b>Back up everything</b><em>${esc(backupNote())}</em></span></button>
+    <button type="button" class="set-i" data-nv="backup"><i>⬇︎</i><span><b>Backups</b><em>${esc(backupNote())}</em></span></button>
     ${window.NIS_TEAM ? `<button type="button" class="set-i" data-nv="team"><i>👥</i><span><b>Team</b><em>Who can sign in, and what each person sees</em></span></button><button type="button" class="set-i" data-nv="roles"><i>🔐</i><span><b>Roles & permissions</b><em>Switch what each role can see and do</em></span></button><button type="button" class="set-i" data-nv="act"><i>🕘</i><span><b>Activity</b><em>Every change, by whom</em></span></button>` : ""}
-    ${window.NIS_SIGN_OUT ? `<button type="button" class="set-i" id="setOut"><i>⎋</i><span><b>Sign out</b><em>${esc(RL().name || NIS_WHO()?.email || "")} · ${esc(ROLE_N[RL().role] || "")}</em></span></button>` : ""}</div>`);
+    ${window.NIS_SIGN_OUT ? `<button type="button" class="set-i" id="setOut"><i>⎋</i><span><b>Sign out</b><em>${esc(RL().name || NIS_WHO()?.email || "")} · ${esc(ROLE_N[RL().role] || "")}</em></span></button>` : ""}</div><button type="button" class="ver" id="setVer">Nayash Billing ${esc(window.NIS_VER || "")} · What's new</button>`);
+  if ($("#setVer")) $("#setVer").onclick = () => openDrawer("What's new", `<div class="vd">${(window.NIS_NOTES || []).map(([v, t]) => `<div class="ver-r"><b>${esc(v)}</b><p>${esc(t)}</p></div>`).join("")}</div>`);
   if ($("#setOut")) $("#setOut").onclick = () => NIS_SIGN_OUT();
   $("#dBody").querySelectorAll("[data-night]").forEach((b) => (b.onclick = () => { try { localStorage.setItem("nis-night", b.dataset.night); } catch {} nightCheck(); $("#dBody").querySelectorAll("[data-night]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
 }
@@ -6484,7 +6557,7 @@ function undoable(text, back) {
   t.querySelector("button").onclick = async () => { clearTimeout(undoable.t); t.hidden = true; try { await back(); say("Undone."); } catch { say("Couldn't undo that."); } };
   undoable.t = setTimeout(() => (t.hidden = true), 8000);
 }
-async function restoreDoc(b, next) { if (lockStop("doc", book[b.id] || null, b)) return; book[b.id] = b; LS.set("ng.book", book); if (next) { co.next = { ...co.next, ...next }; await saveCo(); } if (db) try { await db.collection(base()).doc(b.id).set({ kind: "doc", doc: b }); } catch {} if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc); road(); side(); navRender(); if ($("#svL")) svList(); }
+async function restoreDoc(b, next) { if (lockStop("doc", book[b.id] || null, b)) return; delete voided[b.id]; LS.set("ng.void", voided); book[b.id] = b; LS.set("ng.book", book); if (next) { co.next = { ...co.next, ...next }; await saveCo(); } if (db) try { await db.collection(base()).doc(b.id).set({ kind: "doc", doc: b }); } catch {} if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc); road(); side(); navRender(); if ($("#svL")) svList(); }
 // the bill's trail: created, sent, seen by the client, paid
 const SEEN = {};
 async function seenAt(cid) { if (!cid || !window.NIS_LINKS) return null; const c = SEEN[cid]; if (c && Date.now() - c.t < 60000) return c.v; try { const r = await NIS_LINKS.get(cid); SEEN[cid] = { t: Date.now(), v: r?.last_opened_at || null }; } catch { SEEN[cid] = { t: Date.now(), v: null }; } return SEEN[cid].v; }
@@ -6571,6 +6644,7 @@ async function openDues__raw() {
     const r = e.target.closest("[data-rem]");
     if (r) { const b = book[r.dataset.rem]; if (b) { b.remindedAt = new Date().toISOString(); LS.set("ng.book", book); if (db) db.collection(base()).doc(b.id).set({ kind: "doc", doc: b }).catch(() => {}); if (doc.id === b.id) doc.remindedAt = b.remindedAt; } return; }
     const o = e.target.closest("[data-open]"); if (!o) return;
+    if (voided[o.dataset.open]) return openVoid(o.dataset.open);
     if (dirty && !confirmLeave()) return;
     doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false; closeDrawer(); render();
   };
@@ -7718,7 +7792,7 @@ function vStamp(d) { if (!window.NIS_SYNC || !["tax", "proforma", "demand", "rec
 function vQr(d) { if (!d.vcode || d.status === "draft" || typeof qrcode === "undefined") return ""; try { const q = qrcode(0, "M"); q.addData(VURL + d.vcode); q.make();
   return `<div class="vq"><div class="vq-c">${q.createSvgTag({ cellSize: 2, margin: 0, scalable: true })}</div><div><em>Scan to verify</em><b>This ${esc(TYPES[d.type].name.toLowerCase())} is genuine</b><span>Opens it on Nayash Group's own records.</span></div></div>`; } catch { return ""; } }
 async function convertPI(src, on) { // the proforma's payment is in: issue the tax invoice for it
-  const date = on || todayStr(), fy = fyOf(date), key = "tax" + fy, used = Object.values(book).filter((b) => b.type === "tax" && b.no && fyOf(b.date) === fy).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
+  const date = on || todayStr(), fy = fyOf(date), key = "tax" + fy, used = papers().filter((b) => b.type === "tax" && b.no && fyOf(b.date) === fy).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
   const seq = Math.max(num(co.next[key]) || 1, (used.length ? Math.max(...used) : 0) + 1), now = new Date().toISOString();
   const t = JSON.parse(JSON.stringify(src)); ["part", "paidOn", "paidRef", "receiptNo", "remindedAt", "signedAt", "sentAt", "unlocked", "advA"].forEach((k) => delete t[k]);
   Object.assign(t, { id: uid(), type: "tax", no: `${TYPES.tax.pre}${fy}/${String(seq).padStart(3, "0")}`, fromDoc: src.id, date, due: date, status: "sent", createdAt: now, sentAt: now, savedAt: now, autoNo: false });
@@ -7727,7 +7801,7 @@ async function convertPI(src, on) { // the proforma's payment is in: issue the t
   book[t.id] = t; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(t.id).set({ kind: "doc", doc: t }); } catch {}
   await settle(t.id); return book[t.id];
 }
-async function unconvert(t, nx) { if (lockStop("doc", t, null)) return; delete book[t.id]; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(t.id).delete(); } catch {} co.next = { ...co.next, ...nx }; await saveCo(); road(); side(); navRender(); if (doc.id === t.id) { doc = JSON.parse(JSON.stringify(book[t.fromDoc] || blank("tax"))); render(); } }
+async function unconvert(t) { if (!book[t.id]) return; await voidDoc(t.id, "Undone"); if (book[t.fromDoc]) { await settle(t.fromDoc); if (doc.id === t.id || !book[doc.id]) { doc = JSON.parse(JSON.stringify(book[t.fromDoc])); dirty = false; render(); } } }
 async function makeTax(src, on) { const nk = "tax" + fyOf(on || todayStr()), nx = { [nk]: co.next[nk] }, t = await convertPI(src, on); road(); side(); navRender();
   undoable(`Tax invoice ${t.no} made from ${src.no}.`, () => unconvert(t, nx)); return t; }
 function payCard() {
@@ -8808,6 +8882,19 @@ html.home-lock,html.home-lock body{overflow:hidden}
 .kinds button[aria-pressed=true]::after{content:"✓";position:absolute;right:12px;top:10px;color:#ff8a8f;font-weight:800}.cl-url .inp{flex:1;font-size:12.5px}
 
 /* ======== v69: backgrounds run edge to edge; content keeps clear of notches and the status pill ======== */
+.vd,.vt{display:grid;gap:14px;max-width:560px;margin:0 auto}.vd h3,.vt h4{margin:4px 0 0;font-size:15px}.vd-n{margin:0;color:var(--sub);font-size:14px;line-height:1.5}.vd-n b{color:var(--ink)}
+.vd-pp{position:relative;overflow:hidden;background:#fffdfa;color:#231f20;border-radius:14px;padding:22px 20px 18px;box-shadow:0 14px 34px #0002;transition:filter .5s}.vd-band{position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#922527,#c9252c)}.vd-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6b625b}.vd-top img{height:24px}.vd-no{display:block;margin-top:14px;font-size:18px}.vd-pp em{font-style:normal;font-size:13px;color:#6b625b}.vd-ln{height:7px;border-radius:4px;background:#ece6df;margin-top:12px}.vd-ln.s{width:62%;margin-top:7px}.vd-amt{margin-top:14px;text-align:right;font-size:22px;font-weight:700}
+.vd-st{position:absolute;left:50%;top:54%;border:4px solid #c9252c;color:#c9252c;border-radius:10px;padding:6px 16px;font-weight:800;font-size:26px;letter-spacing:4px;opacity:0;transform:translate(-50%,-50%) rotate(-13deg) scale(2.2)}.vd-pp.on .vd-st{opacity:.86;transform:translate(-50%,-50%) rotate(-13deg) scale(1);transition:transform .28s cubic-bezier(.2,1.6,.4,1),opacity .12s}.vd-pp.on .vd-amt,.vd-pp.on .vd-no{opacity:.5}
+.vd-ch{display:flex;flex-wrap:wrap;gap:8px}.vd-ch button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:14px}.vd-ch [aria-checked=true]{background:var(--red);border-color:var(--red);color:#fff}.vd-go,.vt-go{min-height:50px;justify-content:center;width:100%}.vd-go:disabled{opacity:.5}
+.vd-kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:14px}.vd-kv span{color:var(--sub)}.vd-kv b{text-align:right}.pill.cancelled{background:transparent;border:1.5px solid currentColor;color:var(--sub);text-decoration:line-through}
+.rn{display:grid;justify-items:center;gap:4px;padding:26px 16px;border-radius:18px;background:linear-gradient(150deg,#2d2729,#171314);color:#fff;font-size:17px}.rn s{opacity:.55}.rn i{font-style:normal;color:#d8b46a}.rn b{font-size:22px}
+.vt-d{position:relative;display:grid;grid-template-columns:84px 1fr;gap:4px 14px;align-items:center;padding:20px 18px;border-radius:20px;color:#fff;background:radial-gradient(120% 140% at 100% 0,#c9252c,#7d1a1e 55%,#3b0f12)}.vt-d.late{background:linear-gradient(150deg,#5a4517,#2a2110)}.vt-d img{width:84px;height:96px;object-fit:contain}.vt-d span{font-size:12.5px;opacity:.85}.vt-d b{display:block;font-size:21px;margin:2px 0}.vt-d em{font-style:normal;font-size:13px;opacity:.85;line-height:1.4;display:block}.vt-dots{grid-column:1/-1;display:flex;gap:5px;margin-top:10px}.vt-dots i{flex:1;height:8px;border-radius:4px;background:#ffffff2e}.vt-dots i.on{background:#fff}
+.vt-own{display:flex;gap:14px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit}.vt-own.due{border:1.5px solid var(--gold)}.vt-own i{font-style:normal;font-size:20px}.vt-own b{display:block;font-size:15px}.vt-own em{font-style:normal;font-size:13px;color:var(--sub)}
+.vt-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.vt-r em{display:block;font-style:normal;font-size:12.5px;color:var(--sub)}.vt-m{display:grid}.vt-m label{display:flex;gap:12px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);font-size:14px}.vt-m input{width:20px;height:20px;accent-color:var(--red)}.vt-f{cursor:pointer;justify-content:center}
+.ver{display:block;margin:18px auto 4px;border:0;background:none;color:var(--sub);font:inherit;font-size:12.5px;min-height:44px}.ver-r{border-left:3px solid var(--red);padding:2px 0 2px 14px}.ver-r p{margin:4px 0 0;color:var(--sub);font-size:14px;line-height:1.5}
+#utoast{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box}#utoast button{flex:none;width:auto;white-space:nowrap}
+.vt-m span::first-letter{text-transform:uppercase}.vt-m span{display:block}
+@media (prefers-reduced-motion:reduce){.vd-pp.on .vd-st{transition:none}}
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 html{background:var(--bg)}
 body{padding-top:var(--st);overflow-x:hidden;overflow-x:clip}
