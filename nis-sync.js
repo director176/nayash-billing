@@ -224,7 +224,7 @@
 
   /* ---------- sign-in ---------- */
   const USER = { id: async () => (WHO ? "nayash" : null), me: async () => WHO, can: async () => !!WHO, canEdit: async () => !!WHO };
-  let ok; const ready = new Promise((r) => (ok = r));
+  let ok; const ready = new Promise((r) => (ok = (v) => { window.NIS_OPEN = true; r(v); }));
   async function finish(user) {
     try {
       const { data, error } = await sb.rpc("nis_allowed");

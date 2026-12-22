@@ -1,12 +1,14 @@
 // Nayash Invoice Studio: keeps the app opening with no signal. V is built from the app's version (APP_VER).
-const V = "nis-1.261222.5", SHELL = ["./", "index.html", "supabase.js", "nis-sync.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
-// always ask the server first and skip the browser's HTTP cache, so a new release shows on the next open
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => r.ok && c.put(u, r))))).then(() => self.skipWaiting())); });
+const V = "nis-1.261222.6", SHELL = ["./", "index.html", "supabase.js", "nis-sync.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+// the app opens from the phone's own copy at once; a new release is fetched whole in the background and takes over when it is complete
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return c.put(u, r); })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("nis-") && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return; // live data is never cached
-  e.respondWith(fetch(e.request, { cache: "no-cache" }).then((r) => { const cp = r.clone(); caches.open(V).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((h) => h || caches.match("index.html"))));
+  const page = e.request.mode === "navigate", name = u.pathname.split("/").pop(), shell = page ? /^(index\.html)?$/.test(name) : SHELL.includes(name);
+  const net = () => fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok && !u.search) { const cp = r.clone(); caches.open(V).then((c) => c.put(e.request, cp)); } return r; });
+  e.respondWith(caches.open(V).then((c) => shell ? c.match(page ? "index.html" : name).then((h) => h || net()) : net().catch(() => c.match(e.request, { ignoreSearch: true }).then((h) => h || (page ? c.match("index.html") : Response.error())))));
 });
 // phone alerts sent by nis-notify every morning
 self.addEventListener("push", (e) => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: "Nayash Invoice Studio", body: e.data ? e.data.text() : "" }; }
