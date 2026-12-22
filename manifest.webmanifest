@@ -1,9 +1,12 @@
 {
  "name": "Nayash Invoice Studio",
- "short_name": "Nayash Invoices",
+ "short_name": "Nayash Billing",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#ece6df",
+ "display_override": [
+  "standalone"
+ ],
+ "background_color": "#0b0909",
  "theme_color": "#231f20",
  "icons": [
   {
