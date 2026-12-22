@@ -8855,7 +8855,7 @@ body{padding-top:var(--st);overflow-x:hidden;overflow-x:clip}
   #scr.root .scr-b{padding-top:calc(var(--st) + 16px)}
   #scr .scr-b>*{flex-shrink:0;min-width:0}
   #scr .scr-h{position:absolute;left:0;right:0;top:0;z-index:5;height:calc(var(--st) + 52px);padding:var(--st) calc(10px + var(--sr)) 0 calc(10px + var(--sl));display:grid;grid-template-columns:minmax(var(--bw,0px),1fr) minmax(0,max-content) minmax(var(--bw,0px),1fr);align-items:center;gap:8px;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
-  :root[data-night="1"] #scr .scr-h{background:rgba(31,30,34,.84)}
+  :root[data-night="1"] #scr:not(.root) .scr-h{background:rgba(31,30,34,.84)}
   #scr.scrolled .scr-h{border-bottom-color:var(--line)}
   #scr.root .scr-h{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
   #scr.root.scrolled .scr-h{background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);pointer-events:auto}
@@ -8869,6 +8869,7 @@ body{padding-top:var(--st);overflow-x:hidden;overflow-x:clip}
   #scr .scr-back[hidden]{display:none}
   #scr .scr-back:active{opacity:.5}
   #scr .scr-dup{display:none}
+  :root[data-night="1"] :is(.tm-hero,.ap-hero,.ac-hero){background:#2a2629;box-shadow:inset 0 -3px 0 var(--red,#c9252c),0 0 0 1px rgba(255,255,255,.07)}
   body:has(#pulse) .tabs{display:none!important}
   body:has(.drawer.on) #utoast{top:calc(12px + var(--st));bottom:auto;max-width:min(560px,calc(100vw - 120px))}
   body:has(.drawer.on) .inst,body:has(#scr.on) .inst,body:has(#pulse) .inst{display:none}
