@@ -24,9 +24,17 @@ button,.btn,.lnk,label,nav,.tabs,.snav,.chip,[data-nv],img,.oh-st,.stamp{-webkit
 input,textarea,select,[contenteditable],.paper,.po-paper{-webkit-user-select:text;user-select:text}
 #safeTop{display:none}
 @media (display-mode: standalone){
-  html{background:#231f20}
-  body{padding-top:env(safe-area-inset-top)}
-  #safeTop{display:block;position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:#231f20;z-index:1000;pointer-events:none}
+  html{background:var(--bg)}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  #safeTop{display:block;position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:1000;pointer-events:none}
+  :root .inst{margin-left:env(safe-area-inset-left);margin-right:env(safe-area-inset-right)}
+  :root :is(.splash,#cmdk,#tsheet,.sp-stamp,#npw,.drawer,.ph-view,#pulse,.mstamp,.ps,#pview){left:env(safe-area-inset-left);right:env(safe-area-inset-right);margin:0}
+  :root .tabs{left:env(safe-area-inset-left);right:env(safe-area-inset-right);margin:0}
+  :root #home{right:env(safe-area-inset-right)}
+  @media (max-width:999px){:root #home{left:env(safe-area-inset-left)}}
+  /* phones that keep their status pill over the page without telling the app: keep the top-right corner clear */
+  .nosafe .hm-top,.nosafe .hm-find{padding-right:64px}
+  .nosafe #drawer header,.nosafe .top{padding-right:64px}
   :root :is(.top,.pv-bar){top:env(safe-area-inset-top)}
   :root :is(.splash,#cmdk,#tsheet,.sp-stamp,#desk,#npw,.drawer,.ph-view,#pulse,.mstamp,.ps,#pview,#home,.snav){top:env(safe-area-inset-top)}
 }
@@ -8080,6 +8088,7 @@ window.addEventListener("beforeunload", () => { if (dirty) LS.set("ng.draft", do
 (() => {
   const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (!document.getElementById("safeTop")) { const t = document.createElement("div"); t.id = "safeTop"; document.body.appendChild(t); }
+  if (app && navigator.standalone === true) { const m = document.createElement("div"); m.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"; document.body.appendChild(m); const c = getComputedStyle(m); if (![c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].some((v) => parseFloat(v) > 0)) document.documentElement.classList.add("nosafe"); m.remove(); }
   document.addEventListener("click", (e) => { const b = e.target.closest('.btn.red, .btn.pri, [id$="Go"], .tabs button, .del, [data-del]'); if (b) try { navigator.vibrate?.(10); } catch {} }, true);
   let bip = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); bip = e; });
   if (app || !location.protocol.startsWith("http") || !matchMedia("(pointer: coarse)").matches) return;
