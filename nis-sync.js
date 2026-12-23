@@ -168,7 +168,7 @@
     const pinGate = (msg, locked) => { // the passbook stays shut until the client's PIN is entered; this phone then remembers it
       let g = document.getElementById("nisPin");
       if (!g) { g = document.createElement("div"); g.id = "nisPin"; document.body.appendChild(g); }
-      g.innerHTML = `<form class="np-card" autocomplete="off"><div class="np-band"><img class="np-logo" src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><img class="np-nayo" src="${window.IMG?.present || window.IMG?.wave || ""}" alt=""><div class="np-lock" aria-hidden="true"></div></div><div class="np-k">Billing passbook</div><h1>Enter your PIN</h1><p>For your privacy, this passbook opens with the 4-digit PIN Nayash Group sent you. This phone will remember it.</p>
+      g.innerHTML = `<form class="np-card" autocomplete="off"><div class="np-band"><span class="lg w np-logo" role="img" aria-label="Nayash Group"></span><img class="np-nayo" src="${window.IMG?.present || window.IMG?.wave || ""}" alt=""><div class="np-lock" aria-hidden="true"></div></div><div class="np-k">Billing passbook</div><h1>Enter your PIN</h1><p>For your privacy, this passbook opens with the 4-digit PIN Nayash Group sent you. This phone will remember it.</p>
         <input id="npPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="PIN" ${locked ? "disabled" : ""}><div class="np-m" role="status">${msg || ""}</div><button type="submit" ${locked ? "disabled" : ""}>Open passbook</button></form>`;
       const f = g.querySelector("form"), inp = g.querySelector("#npPin"), m = g.querySelector(".np-m");
       if (!locked) setTimeout(() => inp.focus(), 50);
@@ -252,7 +252,7 @@
     if (!g) {
       g = document.createElement("div"); g.id = "nisGate";
       g.innerHTML = `<div class="ng-card">
-        <div class="ng-band"><img class="ng-logo" src="${(window.IMG && IMG.logo) || ""}" alt="Nayash Group"><img class="ng-nayo" src="${(window.IMG && (IMG.welcome || IMG.wave)) || ""}" alt=""></div>
+        <div class="ng-band"><span class="lg w ng-logo" role="img" aria-label="Nayash Group"></span><img class="ng-nayo" src="${(window.IMG && (IMG.welcome || IMG.wave)) || ""}" alt=""></div>
         <form class="ng-form" autocomplete="on">
           <div class="ng-kick">Invoice studio</div>
           <h1>Your billing desk,<br>on every device.</h1>
