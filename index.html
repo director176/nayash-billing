@@ -8095,7 +8095,7 @@ function nayoLocal(raw) { // { a, refs, learnt, trade } or null when he doesn't 
   let k = nqBest(q, Object.values(contracts), (x) => x.title + " " + (x.client?.name || "")); const names = [...vNameMap().values()]; let v = nqBest(q, names, (x) => x);
   if (k && v && nqHit(q, v) <= 1 && nqHit(k.title + " " + (k.client?.name || ""), v)) v = null; // the word was the client's, not a vendor's
   const INT = /\b(budget|profit|margin|spent|spend|paid|pay|pending|owe[sd]?|due|received|came in|collected|rate|price|gst|tds|bank|balance|stages?|bill|advances?|orders?|pos?|forecast|cash|overheads?|ours|safe)\b/, follow = /^(and|what about|how about|aur|ok and|for)\b/.test(q), it0 = /\b(it|its|that|them|him|her|uska|uske|unka|same)\b/.test(q);
-  if (ASK.last && (follow || it0)) { if (!k && !v) { k = ASK.last.k; v = ASK.last.v; } if (follow && !INT.test(q) && ASK.last.i) q += " " + ASK.last.i; } // "and Rangoli?" carries on from the last question
+  if (ASK.last && (follow || it0)) { if (!k && !v) { k = ASK.last.k; v = ASK.last.v; } if (follow && !INT.test(q) && ASK.last.i) q += " " + ASK.last.i; } // "and that vendor?" carries on from the last question
   const W = nqWhen(q), one = k || (all.length === 1 ? all[0] : null), ref = (x) => (x ? [{ k: "project", id: x.id, label: x.title }] : []);
   const say2 = (i, a, refs, more) => { ASK.last = { k, v, i: i === "summary" ? "" : i }; return { a, refs: refs || ref(k), more }; };
   const canR = isAdm() || can("reports"), no = () => ({ a: "That's kept for the partners. Ask one of them." });
