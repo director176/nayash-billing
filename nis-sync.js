@@ -310,7 +310,8 @@
     list: () => teamCall({ action: "list" }), save: (m) => teamCall({ action: "save", ...m }), reset: (email) => teamCall({ action: "reset", email }), remove: (email) => teamCall({ action: "remove", email }),
     clients: () => teamCall({ action: "client_list" }), clientSave: (c) => teamCall({ action: "client_save", ...c }), clientReset: (email) => teamCall({ action: "client_reset", email }), clientRemove: (email) => teamCall({ action: "client_remove", email }),
     photoAdd: async (id, data) => { const { error } = await sb.from("nis_photos").insert({ id, data }); if (error) throw error; },
-    log: async (n = 120) => { const { data, error } = await sb.from("nis_log").select("at,email,op,path,kind,summary").order("at", { ascending: false }).limit(n); if (error) throw error; return data; },
+    log: async ({ n = 200, before, path } = {}) => { let q = sb.from("nis_log").select("id,at,email,op,path,kind,summary,diff").order("id", { ascending: false }).limit(n); if (before) q = q.lt("id", before); if (path) q = q.eq("path", path); const { data, error } = await q; if (error) throw error; return data; },
+    names: async () => { const { data, error } = await sb.from("nis_members").select("email,name"); if (error) throw error; return Object.fromEntries(data.filter((m) => m.name).map((m) => [m.email, m.name])); },
   };
   window.NIS_LINKS = {
     pins: async () => { const { data, error } = await sb.from("nis_client_links").select("contract_id,pin").eq("active", true).not("pin", "is", null); if (error) throw error; const m = {}; data.forEach((r) => r.pin && (m[r.contract_id] = r.pin)); return m; },
