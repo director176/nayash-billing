@@ -1,4 +1,4 @@
-/* Nayash Invoice Studio — live sync.
+/* NAYO, the Nayash Group app: live sync.
    Gives the app the same claude.use("db" | "user") interface it has inside Claude, backed by Supabase
    (table public.nis_docs, one shared company book). Every change is kept on the device first, so the
    app works with no internet; queued changes go up as soon as it is back online. */
@@ -243,7 +243,7 @@
     sessionStorage.removeItem("nis-swap");
     if (!ADM()) { // only what this role may use
       if (ROLE.role !== "accounts") { delete window.NIS_AI; delete window.NIS_PUSH; }
-      delete window.NIS_BACKUP; delete window.NIS_LINKS; delete window.NIS_SITES; }
+      delete window.NIS_BACKUP; delete window.NIS_ENQ; delete window.NIS_LINKS; delete window.NIS_SITES; }
     document.getElementById("nisGate")?.remove(); ok(true); sync();
     setTimeout(() => dispatchEvent(new CustomEvent("nis-signed-in")), 0); // the app asks a first-time person to choose their password
   }
@@ -254,12 +254,12 @@
       g.innerHTML = `<div class="ng-card">
         <div class="ng-band"><span class="lg w ng-logo" role="img" aria-label="Nayash Group"></span><img class="ng-nayo" src="${(window.IMG && (IMG.welcome || IMG.wave)) || ""}" alt=""></div>
         <form class="ng-form" autocomplete="on">
-          <div class="ng-kick">Invoice studio</div>
-          <h1>Your billing desk,<br>on every device.</h1>
-          <p class="ng-sub">Sign in once. Invoices you save here show up on your laptop and phone within seconds, and it keeps working with no signal.</p>
+          <div class="ng-kick">NAYO</div>
+          <h1>All of Nayash,<br>in one place.</h1>
+          <p class="ng-sub">Sign in once. What you save shows up on your phone and computer within seconds, and it keeps working with no signal.</p>
           <label>Email<input id="ngEmail" type="email" autocomplete="username" required></label>
           <label>Password<input id="ngPw" type="password" autocomplete="current-password" required></label>
-          <button id="ngGo" type="submit">Open the studio</button>
+          <button id="ngGo" type="submit">Sign in</button>
           <div class="ng-err" id="ngErr" role="alert"></div>
           <div class="ng-foot">For Nayash clients and team. Your login comes from Nayash Group; forgot your password? Ask us to reset it.</div>
         </form></div>`;
@@ -313,6 +313,11 @@
     log: async ({ n = 200, before, path } = {}) => { let q = sb.from("nis_log").select("id,at,email,op,path,kind,summary,diff").order("id", { ascending: false }).limit(n); if (before) q = q.lt("id", before); if (path) q = q.eq("path", path); const { data, error } = await q; if (error) throw error; return data; },
     names: async () => { const { data, error } = await sb.from("nis_members").select("email,name"); if (error) throw error; return Object.fromEntries(data.filter((m) => m.name).map((m) => [m.email, m.name])); },
   };
+  window.NIS_ENQ = { // people who wrote on the website, for partners only
+    book: async () => { const { data, error } = await sb.rpc("enq_book", { p_since: null }); if (error) throw error; return data || {}; },
+    do: async (item, kind, d) => { const { data, error } = await sb.rpc("enq_do", { p_ev: crypto.randomUUID(), p_item: item, p_kind: kind, p_data: d || {}, p_at: new Date().toISOString() }); if (error) throw error; return data; },
+    open: async (path) => { const { data, error } = await sb.storage.from("enquiry-files").createSignedUrl(path, 300); if (error) throw error; return data.signedUrl; },
+  };
   window.NIS_LINKS = {
     pins: async () => { const { data, error } = await sb.from("nis_client_links").select("contract_id,pin").eq("active", true).not("pin", "is", null); if (error) throw error; const m = {}; data.forEach((r) => r.pin && (m[r.contract_id] = r.pin)); return m; },
     pin: async (token, pin) => { const { error } = await sb.from("nis_client_links").update({ pin: pin || null, fails: 0, locked_until: null }).eq("token", token); if (error) throw error; },
@@ -334,6 +339,9 @@
   const VAPID = "BJCvU36I0BZiVmzEJSdYpVHeWu2jxsMfSLfMxp4QXGh0rRCVoFG-taNMzxCR9D_szRUH66gOQot5Rj0QmtqsaiI";
   const b64u = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
   const swReg = async () => { const r = await navigator.serviceWorker.getRegistration(); if (r) return r; return navigator.serviceWorker.register("sw.js"); };
+  // a new enquiry from the website rings the partners' phones at once: the same address, given to the enquiry service too
+  const ringOn = async (s) => { if (ROLE?.role !== "admin" || !s) return; try { const { data } = await sb.rpc("enq_push_is", { p_endpoint: s.endpoint }); if (data !== true) await sb.rpc("enq_push_on", { p_endpoint: s.endpoint, p_sub: s.toJSON(), p_device: navigator.userAgent.slice(0, 120) }); } catch (e) { console.warn("ring", e); } };
+  setTimeout(async () => { try { if (ROLE?.role === "admin" && window.NIS_PUSH && (await window.NIS_PUSH.isOn())) await ringOn(await (await swReg()).pushManager.getSubscription()); } catch {} }, 6000);
   window.NIS_PUSH = {
     isOn: async () => { const r = await swReg(); const s = await r.pushManager.getSubscription(); if (!s) return false; const { data } = await sb.from("nis_push").select("endpoint").eq("endpoint", s.endpoint).maybeSingle(); return !!data; },
     on: async () => {
@@ -342,9 +350,10 @@
       let s = await r.pushManager.getSubscription(); if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) });
       const j = s.toJSON(), email = (WHO?.email || "").toLowerCase();
       const { error } = await sb.from("nis_push").upsert({ endpoint: j.endpoint, sub: j, email, device: navigator.userAgent.slice(0, 120) }); if (error) throw new Error("Couldn't save this phone: " + error.message);
+      await ringOn(s);
       return true;
     },
-    off: async () => { const r = await swReg(); const s = await r.pushManager.getSubscription(); if (s) { await sb.from("nis_push").delete().eq("endpoint", s.endpoint); await s.unsubscribe().catch(() => {}); } },
+    off: async () => { const r = await swReg(); const s = await r.pushManager.getSubscription(); if (s) { if (ROLE?.role === "admin") await Promise.resolve(sb.rpc("enq_push_off", { p_endpoint: s.endpoint })).catch(() => {}); await sb.from("nis_push").delete().eq("endpoint", s.endpoint); await s.unsubscribe().catch(() => {}); } },
     test: async () => { const { data } = await sb.auth.getSession(); const t = data?.session?.access_token; if (!t) throw new Error("Sign in again first.");
       const res = await fetch(CFG.url + "/functions/v1/nis-notify", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: CFG.key }, body: JSON.stringify({ mode: "test" }) });
       const j = await res.json().catch(() => ({})); if (!res.ok) throw new Error(j.error || "Couldn't send the test."); return j; },

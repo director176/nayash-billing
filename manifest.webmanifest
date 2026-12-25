@@ -1,6 +1,6 @@
 {
- "name": "Nayash Invoice Studio",
- "short_name": "Nayash Billing",
+ "name": "NAYO by Nayash Group",
+ "short_name": "NAYO",
  "start_url": "./",
  "display": "standalone",
  "display_override": [
