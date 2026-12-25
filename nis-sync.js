@@ -317,6 +317,7 @@
     book: async () => { const { data, error } = await sb.rpc("enq_book", { p_since: null }); if (error) throw error; return data || {}; },
     do: async (item, kind, d) => { const { data, error } = await sb.rpc("enq_do", { p_ev: crypto.randomUUID(), p_item: item, p_kind: kind, p_data: d || {}, p_at: new Date().toISOString() }); if (error) throw error; return data; },
     open: async (path) => { const { data, error } = await sb.storage.from("enquiry-files").createSignedUrl(path, 300); if (error) throw error; return data.signedUrl; },
+    set: async (k, v) => { const { error } = await sb.rpc("enq_setting", { p_k: k, p_v: v }); if (error) throw error; },
   };
   window.NIS_LINKS = {
     pins: async () => { const { data, error } = await sb.from("nis_client_links").select("contract_id,pin").eq("active", true).not("pin", "is", null); if (error) throw error; const m = {}; data.forEach((r) => r.pin && (m[r.contract_id] = r.pin)); return m; },
