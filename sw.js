@@ -1,5 +1,5 @@
 // NAYO: keeps the app opening with no signal. V is built from the app's version (APP_VER).
-const V = "nis-2.261225.3", SHELL = ["./", "index.html", "supabase.js", "nis-sync.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const V = "nis-2.261226.1", SHELL = ["./", "index.html", "supabase.js", "nis-sync.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 // the app opens from the phone's own copy at once; a new release is fetched whole in the background and takes over when it is complete
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (!r.ok) throw new Error(u + " " + r.status); return c.put(u, r); })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("nis-") && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
